@@ -983,6 +983,26 @@ window.alert=function(m){window.uiAlert(m)};
   <p class="hint" style="margin:8px 0 0">A4 والهوامش (Margins) = None، وفعّل Background graphics. الخط بيتظبط لوحده عشان الدليل يدخل في ورقة واحدة.</p>
 </div>
 
+<!-- استمارة مقابلة شخصية (Interview) -->
+<div class="card" id="iv-card" data-tab="letter">
+  <div class="sec-t">📝 استمارة مقابلة شخصية (Interview) <small>(صفحة A4 واحدة بهوية الشركة — اطبعها فاضية واملاها بالقلم، أو اكتب البيانات هنا قبل الطباعة)</small></div>
+  <div class="mealgrid">
+    <label>الوظيفة المتقدم لها<input id="iv-pos" placeholder="مثال: محاسب"></label>
+    <label>اسم المتقدم <small style="color:var(--mut)">(اختياري)</small><input id="iv-name" placeholder="سيبه فاضي للكتابة بالقلم"></label>
+    <label>التاريخ <small style="color:var(--mut)">(اختياري)</small><input id="iv-date" placeholder="سيبه فاضي للكتابة بالقلم"></label>
+  </div>
+  <div class="row" style="margin-top:8px;font-size:13px;gap:14px;flex-wrap:wrap">
+    <button id="iv-today" class="sec" style="font-size:12px">📅 تاريخ النهاردة</button>
+    <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="iv-extra"> إضافة الحقول المقترحة (المؤهل، الحالة الاجتماعية، البرامج، سبب ترك العمل، والراتب الأخير)</label>
+    <label style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="iv-plain"> الطباعة على ورقة الشركة الجاهزة (من غير خلفية الورقة)</label>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="iv-prev" class="sec">👁️ معاينة</button>
+    <button id="iv-print">🖨️ طباعة الاستمارة</button>
+  </div>
+  <p class="hint" style="margin:8px 0 0">A4 والهوامش (Margins) = None، وفعّل Background graphics. لو شلت علامة "الحقول المقترحة" بتطلع الاستمارة بالحقول المطلوبة بس وبمساحات كتابة أكبر.</p>
+</div>
+
 <!-- Visa / 🛂 التأشيرات -->
 <div class="card" id="visa-card" data-tab="visa">
   <div class="sec-t">🛂 التأشيرات <small>(نفس شكل التأشيرة — الثابت من القالب، والمتغير بيتملى تلقائي)</small></div>
@@ -4201,7 +4221,7 @@ async function mlPrint(){
   if(!img||img.complete)ready();else{img.onload=ready;img.onerror=ready}
   logAct('طباعة كشف اعاشة — '+b.g.name+' ('+b.n+' معتمر)',b.g);
 }
-$('ml-print').onclick=mlPrint;$('ml-pgo').onclick=async function(){$('mldlg').close();if(window.ML_MODE==='letter')ltPrint();else if(window.ML_MODE==='guide')gdPrint();else await mlPrint()};
+$('ml-print').onclick=mlPrint;$('ml-pgo').onclick=async function(){$('mldlg').close();if(window.ML_MODE==='letter')ltPrint();else if(window.ML_MODE==='guide')gdPrint();else if(window.ML_MODE==='interview')ivPrint();else await mlPrint()};
 
 /* ═════════════ خطاب / إيميل رسمي على ورقة الشركة ═════════════ */
 var LT={to:'',subj:'',body:'',close:'',date:true,dtx:'',size:'m',fpt:0};
@@ -4333,6 +4353,75 @@ function gdPrint(){
   try{logAct('طباعة دليل العمرة المختصر')}catch(e){}
 }
 $('gd-print').onclick=gdPrint;
+/* ═════════════ استمارة مقابلة شخصية (Interview) — بهوية الشركة ═════════════ */
+var IV={plain:false,extra:true,pos:''};
+try{var _iv=JSON.parse(localStorage.getItem('fm_interview')||'{}');if(typeof _iv.plain==='boolean')IV.plain=_iv.plain;if(typeof _iv.extra==='boolean')IV.extra=_iv.extra;if(typeof _iv.pos==='string')IV.pos=_iv.pos}catch(e){}
+function ivSave(){try{localStorage.setItem('fm_interview',JSON.stringify(IV))}catch(e){}}
+var IV_CSS='.bd{top:44mm;height:194mm}'
+ +'.ivm{--rh:11.5mm;--eh:11mm;--sh:12mm;height:100%;display:flex;flex-direction:column;justify-content:space-between;font-size:12pt;line-height:1.3;color:#12284a}'
+ +'.ivm.ivx{--rh:10mm;--eh:9mm;--sh:11mm}'
+ +'.ivh{height:16mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#12284a;color:#fff;border-radius:3mm;border-bottom:1.2mm solid #e8743b}'
+ +'.ivh .t1{font-size:20pt;font-weight:800;line-height:1.25}.ivh .t2{font-size:10pt;opacity:.92}'
+ +'.ivs{display:flex;align-items:center;height:6.5mm;margin-bottom:1.6mm;background:#eaf3fb;border-right:1.6mm solid #e8743b;border-radius:1mm;padding:0 3mm;font-weight:800;font-size:12pt}'
+ +'.ivr{display:flex;gap:2.5mm;margin-bottom:1.8mm}.ivr:last-child{margin-bottom:0}'
+ +'.ivf{flex:1;min-width:0;display:flex;align-items:center;gap:2mm;height:var(--rh);border:.35mm solid #9fb3c8;border-radius:1.8mm;padding:0 2.5mm;background:#fff}'
+ +'.ivl{font-weight:800;color:#1b8fd2;white-space:nowrap}'
+ +'.ivq{display:block;font-size:7.5pt;font-weight:600;color:#5b6b82;line-height:1.1}'
+ +'.ivv{flex:1;min-width:0;font-weight:700;color:#020c24;white-space:nowrap;overflow:hidden}.ivv.sm{font-size:11pt}'
+ +'.bx{display:inline-block;width:4mm;height:4mm;border:.4mm solid #12284a;border-radius:.7mm;vertical-align:-.8mm;margin-left:1.4mm}'
+ +'.ivo{display:inline-block;margin-left:3.5mm;font-weight:700}'
+ +'.dl{display:inline-block;min-width:18mm;height:4mm;border-bottom:.3mm dotted #5b6b82;text-decoration:none;vertical-align:baseline}.dl.s{min-width:14mm}'
+ +'.et{width:100%;border-collapse:collapse;table-layout:fixed}'
+ +'.et th{height:7mm;background:#1b8fd2;color:#fff;font-size:10.5pt;font-weight:700;border:.25mm solid #1b8fd2;padding:0 1.5mm;text-align:center}'
+ +'.et tbody tr td{height:var(--eh);border:.3mm solid #9fb3c8;background:#fff;padding:0 2mm}';
+function ivBuild(){
+  var ex=!!IV.extra,v=function(id){return($(id)||{}).value||''};
+  var F=function(l,val,fx){return'<div class="ivf" style="flex:'+(fx||1)+'"><span class="ivl">'+l+' :</span><span class="ivv">'+esc(val)+'</span></div>'};
+  var O=function(l){return'<span class="ivo"><i class="bx"></i>'+l+'</span>'};
+  var rows=function(a){return a.map(function(r){return'<div class="ivr">'+r+'</div>'}).join('')};
+  var H=function(t){return'<div class="ivs">'+t+'</div>'};
+  /* 1) البيانات الشخصية */
+  var A=[F('اسم المتقدم للوظيفة',v('iv-name')),F('الوظيفة المتقدم لها',v('iv-pos'),1.4)+F('التاريخ',v('iv-date')),F('رقم الهاتف','')+F('السن',''),F('العنوان','')];
+  if(ex)A.push(F('المؤهل الدراسي / سنة التخرج','',1.3)+F('الحالة الاجتماعية',''));
+  var secA='<div>'+H('البيانات الشخصية')+rows(A)+'</div>';
+  /* 2) الخبرات السابقة في المحاسبة */
+  var cols=ex?[['الجهة / الشركة',27],['الوظيفة والمهام',27],['المدة (من - إلى)',22],['سبب ترك العمل',24]]:[['الجهة / الشركة',38],['الوظيفة والمهام',38],['المدة (من - إلى)',24]];
+  var tbl='<table class="et"><thead><tr>'+cols.map(function(c){return'<th style="width:'+c[1]+'%">'+c[0]+'</th>'}).join('')+'</tr></thead><tbody>';
+  for(var i=0;i<3;i++)tbl+='<tr>'+cols.map(function(){return'<td></td>'}).join('')+'</tr>';
+  tbl+='</tbody></table>';
+  var yrs=F('إجمالي سنوات الخبرة في المحاسبة','');
+  var prog='<div class="ivf"><span class="ivl">البرامج المحاسبية :</span><span class="ivv sm">'+O('Excel')+O('Word')+O('برنامج محاسبي <u class="dl s"></u>')+O('إنجليزي')+'</span></div>';
+  var secB='<div>'+H('الخبرات السابقة في المحاسبة')+tbl+'<div style="height:1.8mm"></div>'+rows(ex?[yrs,prog]:[yrs])+'</div>';
+  /* 3) الراتب والتعيين */
+  var C=[ex?F('الراتب المتوقع','')+F('الراتب الحالي / الأخير',''):F('الراتب المتوقع',''),
+    '<div class="ivf"><span class="ivl">جاهز للبدء في الوظيفة :</span><span class="ivv sm">'+O('فورًا')+O('بعد أسبوع')+O('بعد شهر')+O('بتاريخ <u class="dl"></u>')+'</span></div>'];
+  var secC='<div>'+H('الراتب والتعيين')+rows(C)+'</div>';
+  var sig=rows(['<div class="ivf" style="height:var(--sh)"><span class="ivl">توقيع المتقدم :<small class="ivq">أقر بصحة البيانات</small></span><span class="ivv"></span></div><div class="ivf" style="height:var(--sh)"><span class="ivl">اسم وتوقيع المقابِل :</span><span class="ivv"></span></div>']);
+  var body='<div class="ivm'+(ex?' ivx':'')+'"><div class="ivh"><div class="t1">استمارة مقابلة شخصية</div><div class="t2">Interview Form — بيانات المتقدم للوظيفة</div></div>'+secA+secB+secC+sig+'</div>';
+  var html='<div class="pg">'+(IV.plain?'':'<img src="'+LH_SRC+'" alt="">')+'<div class="bd">'+body+'</div></div>';
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>استمارة مقابلة شخصية</title>'
+    +'<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><style>'+ML_CSS+IV_CSS+'</style></head><body>'+html+'</body></html>';
+}
+$('iv-plain').checked=IV.plain;$('iv-extra').checked=IV.extra;$('iv-pos').value=IV.pos;
+$('iv-plain').onchange=function(){IV.plain=this.checked;ivSave()};
+$('iv-extra').onchange=function(){IV.extra=this.checked;ivSave()};
+$('iv-pos').oninput=function(){IV.pos=this.value;ivSave()};
+$('iv-today').onclick=function(){var d=new Date(),p=function(n){return('0'+n).slice(-2)};$('iv-date').value=p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()};
+$('iv-prev').onclick=function(){
+  window.ML_MODE='interview';var fr=$('ml-frame');fr.onload=null;
+  $('ml-pi').textContent='استمارة مقابلة شخصية · صفحة واحدة';
+  fr.srcdoc=ivBuild();$('mldlg').showModal();
+};
+function ivPrint(){
+  var f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(f);
+  var w=f.contentWindow,d=w.document;d.open();d.write(ivBuild());d.close();
+  var go=function(){try{w.focus();w.print()}catch(e){alert('الطباعة فشلت: '+e.message)}setTimeout(function(){f.remove()},120000)};
+  var img=d.querySelector('img'),ready=function(){var fr=(d.fonts&&d.fonts.ready)?Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,1800)})]):Promise.resolve();fr.then(function(){setTimeout(go,150)})};
+  if(!img||img.complete)ready();else{img.onload=ready;img.onerror=ready}
+  try{logAct('طباعة استمارة مقابلة شخصية')}catch(e){}
+}
+$('iv-print').onclick=ivPrint;
 
 /* ═════════════ غرفة جديدة: اسأل عن النوع ═════════════ */
 var NR_ICON={single:'1',double:'2',triple:'3',quad:'4',quint:'5'};
