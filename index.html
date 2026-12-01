@@ -1003,6 +1003,28 @@ window.alert=function(m){window.uiAlert(m)};
   <p class="hint" style="margin:8px 0 0">A4 والهوامش (Margins) = None، وفعّل Background graphics. لو شلت علامة "الحقول المقترحة" بتطلع الاستمارة بالحقول المطلوبة بس وبمساحات كتابة أكبر.</p>
 </div>
 
+<!-- إقرار استقالة ومخالصة نهائية (على ورقة الشركة) -->
+<div class="card" id="res-card" data-tab="letter">
+  <div class="sec-t">📄 إقرار استقالة ومخالصة نهائية <small>(صفحة A4 على ورقة الشركة — البيانات اللي فوق بتتكتب تلقائي في الإقرار)</small></div>
+  <div class="mealgrid">
+    <label>اسم الموظف<input id="res-name" placeholder="الاسم بالكامل"></label>
+    <label>رقم البطاقة الشخصية / الرقم القومي<input id="res-id" dir="ltr" placeholder="الرقم القومي"></label>
+    <label>اعتباراً من تاريخ <small style="color:var(--mut)">(سريان الاستقالة)</small><input id="res-eff" dir="ltr" placeholder="مثال: 15/10/2026"></label>
+    <label>تاريخ الإقرار<input id="res-date" dir="ltr" placeholder="15/10/2026"></label>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button id="res-today" class="sec" style="font-size:12px">📅 تاريخ النهاردة</button>
+  </div>
+  <label style="display:flex;flex-direction:column;gap:3px;font-size:13px;margin-top:8px">نص الإقرار <small style="color:var(--mut)">(تقدر تعدّل أو تزود فيه. الكلمات {name} و{id} و{eff} و{date} بتتبدل تلقائي ببيانات الحقول فوق)</small>
+    <textarea id="res-body" rows="11" style="width:100%;font-family:inherit;font-size:14px;line-height:1.7"></textarea></label>
+  <div class="row" style="margin-top:8px">
+    <button id="res-prev" class="sec">👁️ معاينة</button>
+    <button id="res-print">🖨️ طباعة على ورقة الشركة</button>
+    <button id="res-reset" class="sec">↺ استرجاع النص الأصلي</button>
+  </div>
+  <p class="hint" style="margin:8px 0 0">نفس إعدادات طباعة الخطابات: A4 والهوامش (Margins) = None، وفعّل Background graphics. التوقيع والختم بيتكتبوا بالإيد بعد الطباعة.</p>
+</div>
+
 <!-- Visa / 🛂 التأشيرات -->
 <div class="card" id="visa-card" data-tab="visa">
   <div class="sec-t">🛂 التأشيرات <small>(نفس شكل التأشيرة — الثابت من القالب، والمتغير بيتملى تلقائي)</small></div>
@@ -4422,6 +4444,59 @@ function ivPrint(){
   try{logAct('طباعة استمارة مقابلة شخصية')}catch(e){}
 }
 $('iv-print').onclick=ivPrint;
+
+/* ═════════════ إقرار استقالة ومخالصة نهائية — على ورقة الشركة ═════════════ */
+var RSX_DEF='أقر أنا السيد/ {name}\nرقم البطاقة الشخصية/ {id}\nبأنني أتقدم باستقالتي من العمل لدى شركة المأمون إنترناشيونال تراڤيل، وذلك اعتباراً من تاريخ {eff}.\nوأقر بأنني قد استلمت كامل مستحقاتي المالية والمادية الناتجة عن فترة عملي بالشركة، وأقر بأنه لا توجد لي أي مستحقات أو مبالغ مالية أو مطالبات أخرى لدى الشركة، وأن ذمة الشركة قد أصبحت خالية من أي التزامات مالية تجاهي حتى تاريخ تقديم هذا الإقرار.\nكما أقر بأنني قد سلمت جميع ما بعهدتي من مستندات أو أوراق أو ممتلكات تخص الشركة، ولا توجد لدي أي عهد أو التزامات معلقة تجاه الشركة.\nوقد حررت هذا الإقرار بإرادتي الحرة، وبعد استلام كامل مستحقاتي، دون أي إكراه أو ضغط.\nوهذا إقرار مني بذلك للعمل بموجبه عند اللزوم.';
+var RSX={name:'',id:'',eff:'',date:'',body:RSX_DEF};
+try{var _rsx=JSON.parse(localStorage.getItem('fm_resign')||'{}');Object.keys(_rsx).forEach(function(k){if(typeof _rsx[k]==='string')RSX[k]=_rsx[k]})}catch(e){}
+function rsxSave(){try{localStorage.setItem('fm_resign',JSON.stringify(RSX))}catch(e){}}
+function rsxVal(k){return(RSX[k]||'').trim()}
+function rsxFill(t){
+  var m={name:rsxVal('name'),id:rsxVal('id'),eff:rsxVal('eff'),date:rsxVal('date')};
+  return t.replace(/\{(name|id|eff|date)\}/g,function(_,k){return m[k]||'..............................'});
+}
+function rsxSig(){
+  return 'التاريخ: '+(rsxVal('date')||'..............................')
+    +'\nاسم الموظف: '+(rsxVal('name')||'..............................')
+    +'\nالتوقيع: ..............................'
+    +'\nالرقم القومي: '+(rsxVal('id')||'..............................');
+}
+function rsxBuild(){
+  var blocks=[{c:'sj',t:'إقرار استقالة ومخالصة نهائية'}];
+  rsxFill(RSX.body||'').split(/\n/).forEach(function(l){l=l.replace(/\s+/g,' ').trim();if(l)blocks.push({c:'p',t:l,split:1})});
+  blocks.push({c:'cl',t:rsxSig()});
+  var data=JSON.stringify({blocks:blocks,f:12.5,lh:LH_SRC}).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إقرار استقالة ومخالصة نهائية</title>'
+    +'<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><style>'+ML_CSS+LT_CSS+'</style></head><body><div id="root"></div>'
+    +'<script type="application/json" id="d">'+data+'<\\/script><script>'+LT_JS+'<\\/script></body></html>';
+}
+function rsxPrint(){
+  var html=rsxBuild(),f=document.createElement('iframe');f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  document.body.appendChild(f);
+  var w=f.contentWindow,d=w.document;d.open();d.write(html);d.close();
+  var go=function(){try{if(w.paginate)w.paginate();w.focus();w.print()}catch(e){alert('الطباعة فشلت: '+e.message)}setTimeout(function(){f.remove()},120000)};
+  var img=d.querySelector('img'),ready=function(){var fr=(d.fonts&&d.fonts.ready)?Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,1800)})]):Promise.resolve();fr.then(function(){setTimeout(go,150)})};
+  if(!img||img.complete)ready();else{img.onload=ready;img.onerror=ready}
+  try{logAct('طباعة إقرار استقالة'+(RSX.name?' — '+RSX.name:''))}catch(e){}
+}
+function rsxInit(){
+  ['name','id','eff','date','body'].forEach(function(k){
+    var el=$('res-'+k);el.value=RSX[k]||'';
+    el.oninput=function(){RSX[k]=this.value;rsxSave()};
+  });
+  $('res-today').onclick=function(){RSX.date=ltToday();$('res-date').value=RSX.date;rsxSave()};
+  $('res-reset').onclick=async function(){
+    if(!await uiConfirm('ترجع نص الإقرار للأصل؟'))return;
+    RSX.body=RSX_DEF;$('res-body').value=RSX_DEF;rsxSave();
+  };
+  $('res-prev').onclick=function(){
+    window.ML_MODE='letter';var fr=$('ml-frame');fr.onload=null;
+    $('ml-pi').textContent='إقرار استقالة · صفحة A4';
+    fr.srcdoc=rsxBuild();$('mldlg').showModal();
+  };
+  $('res-print').onclick=rsxPrint;
+}
+rsxInit();
 
 /* ═════════════ غرفة جديدة: اسأل عن النوع ═════════════ */
 var NR_ICON={single:'1',double:'2',triple:'3',quad:'4',quint:'5'};
