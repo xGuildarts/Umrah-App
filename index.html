@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title> AL-Maamoun Flights </title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Cairo:wght@400;500;700;800&family=Almarai:wght@400;700;800&family=Noto+Kufi+Arabic:wght@400;500;700;800&family=Noto+Naskh+Arabic:wght@400;500;700&family=Amiri:wght@400;700&family=Changa:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#eef2f7;--card:#fff;--ink:#12284a;--mut:#5b6b82;--line:#d5dde8;
@@ -1095,6 +1095,7 @@ window.alert=function(m){window.uiAlert(m)};
       <button class="sec" id="id-selall">☑️ تحديد الكل</button><button class="sec" id="id-selnone">⬜ مسح التحديد</button><span id="id-selinfo" class="hint" style="align-self:center"></span>
       <button id="id-pdf">⬇️ تحميل PDF</button>
       <button id="id-zip">⬇️ تحميل JPG (ZIP)</button>
+      <button id="id-pngzip">⬇️ تحميل PNG (ZIP)</button>
       <button id="id-psd">⬇️ PSD (المعتمر المختار) — حسب خانة المحتوى: وش / ضهر / الاتنين</button>
       <button class="sec" id="id-psdzip">⬇️ PSD للمحدد (أو الكل لو مفيش تحديد) — ZIP</button>
       <button class="sec" id="id-shjpg">🖼️ عينة JPG ورقة (المختار)</button>
@@ -1103,6 +1104,21 @@ window.alert=function(m){window.uiAlert(m)};
       <button class="sec" id="id-shpdfall">📄 PDF ورقة للكل (ملف واحد)</button>
     </div>
     <p class="hint" style="margin:8px 0 0">الكارنيه 10×10 سم: 300 DPI = 1181 بكسل، 600 DPI = 2362، 900 DPI = 3543 (الأرقام والأسماء بتترسم بالدقة المختارة، والقالب الأصلي 1181 بكسل). ملف الـ PSD فيه طبقة للقالب وطبقة <b>نص حقيقي قابل للتعديل</b> لكل خانة (اسم، تأشيرة، جواز، ...) — دبل كليك على الطبقة بالأداة T وعدّل. الخط المطلوب Tajawal ExtraBold منصّب على الجهاز، والعربي محتاج فوتوشوب بدعم الشرق الأوسط (Middle Eastern) وبيفتح في فوتوشوب بنفس المقاس. اطبع بحجم فعلي 100% (Actual size) من غير Fit to page. ملف الـ ZIP فيه الوش مرة واحدة + ضهر كل معتمر باسمه.</p>
+  </div>
+  <div class="exp-panel">
+    <h4>🔤 شكل خط البيانات على الكارنيه <small style="font-weight:500;color:var(--mut)">(الاسم · الجواز · المشرف · الهاتف · الفنادق · الوكيل)</small></h4>
+    <div class="row" style="font-size:13px;gap:8px 14px;flex-wrap:wrap;align-items:flex-end">
+      <label>نوع الخط <select id="ids-fam"><option value="Tajawal">Tajawal — تجوال (الافتراضي)</option><option value="Cairo">Cairo — القاهرة</option><option value="Almarai">Almarai — المراعي</option><option value="IBM Plex Sans Arabic">IBM Plex Sans Arabic</option><option value="Noto Kufi Arabic">Noto Kufi — كوفي</option><option value="Noto Naskh Arabic">Noto Naskh — نسخ</option><option value="Amiri">Amiri — أميري</option><option value="Changa">Changa</option><option value="Tahoma">Tahoma</option><option value="Arial">Arial</option><option value="Segoe UI">Segoe UI</option><option value="Traditional Arabic">Traditional Arabic</option></select></label>
+      <label>الوزن <select id="ids-w"><option value="400">عادي</option><option value="500">متوسط</option><option value="700">بولد</option><option value="800">ثقيل (Extra Bold)</option></select></label>
+      <label>الحجم <select id="ids-auto"><option value="1">تلقائي (أكبر حجم يناسب الخانة)</option><option value="0">يدوي</option></select></label>
+      <label>الحجم اليدوي <input id="ids-size" type="number" min="20" max="90" step="1" style="width:66px"></label>
+      <label>الجواز والهاتف أكبر بـ <input id="ids-dmul" type="number" min="100" max="160" step="2" style="width:62px">%</label>
+      <label>اللون <input id="ids-col" type="color" style="width:46px;height:34px;padding:2px"></label>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="ids-common"> نفس الحجم لكل الخانات</label>
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="ids-wrap"> القيمة الطويلة تتقسم سطرين</label>
+      <button class="sec" id="ids-reset" type="button">↩️ الافتراضي</button>
+    </div>
+    <p class="hint" style="margin:8px 0 0">الحجم اليدوي هو <b>أقصى</b> حجم: لو القيمة طويلة ومش هتساع في الخانة بيصغّر أو بيقسّم سطرين عشان ما يخرجش بره الخانة. المعاينة بتتحدّث لوحدها، والإعدادات بتتحفظ على الجهاز وبتتطبق على PDF وJPG وPNG وPSD. الخطوط العربية بتتحمّل من الإنترنت.</p>
   </div>
   <div class="row" style="margin-top:10px">
     <label style="font-size:13px">👁️ معاينة: <select id="id-pv-sel" style="max-width:260px"></select></label>
@@ -4938,23 +4954,33 @@ FIELDS.forEach(function(f){$(f[1]).addEventListener('input',idSaveFields)});
 function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=function(){rej(new Error('الصورة مش اتحمّلت'))};i.src=src})}
 async function assets(){
   if(!IMG.f){IMG.f=await loadImg(ID_FRONT);IMG.b=await loadImg(ID_BACK)}
-  try{await document.fonts.load('800 40px Tajawal');await document.fonts.load('700 40px Tajawal')}catch(e){}
+  try{var _t='ابجد اسم 123 ABC';await document.fonts.load('800 40px Tajawal',_t);await document.fonts.load('700 40px Tajawal',_t);await document.fonts.load(VF(40),_t)}catch(e){}
 }
 function FONT(px){return'800 '+px+'px Tajawal,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif'}
+/* ── إعدادات شكل خط بيانات الكارنيه (بتتحفظ على الجهاز) ── */
+var VS_DEF={fam:'Tajawal',w:800,auto:true,size:50,common:true,wrap:true,dmul:118,col:'#020c24'};
+var VS=Object.assign({},VS_DEF);
+try{var _vs=JSON.parse(localStorage.getItem('fm_idfont')||'null');if(_vs&&typeof _vs==='object')Object.keys(VS_DEF).forEach(function(k){if(_vs[k]!=null)VS[k]=_vs[k]})}catch(e){}
+function vsSave(){try{localStorage.setItem('fm_idfont',JSON.stringify(VS))}catch(e){}}
+function VF(px){return VS.w+' '+px+'px "'+VS.fam+'",Tajawal,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif'}
+function vsLw(){return VS.w>=800?2:VS.w>=700?1.2:VS.w>=500?0.4:0}
+function hexRgb(h){var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h||'');return m?{r:parseInt(m[1],16),g:parseInt(m[2],16),b:parseInt(m[3],16)}:{r:2,g:12,b:36}}
 function hasAr(s){return/[\u0600-\u06FF]/.test(s)}
 function VR(){return RIGHT}
 var FS_MAX=60,FS_ONE=40,FS_TWO=38;
-function fitFs(cv,t,mx,mn,w){var fs=mx;while(fs>mn){cv.font=FONT(fs);if(cv.measureText(t).width<=w)break;fs-=1}cv.font=FONT(fs);return fs}
-function splitTwo(cv,t,fs){cv.font=FONT(fs);var w=t.split(/\s+/),best=null;for(var i=1;i<w.length;i++){var a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(cv.measureText(a).width,cv.measureText(b).width);if(!best||m<best.m)best={a:a,b:b,m:m}}return best}
+function fitFs(cv,t,mx,mn,w){var fs=mx;while(fs>mn){cv.font=VF(fs);if(cv.measureText(t).width<=w)break;fs-=1}cv.font=VF(fs);return fs}
+function splitTwo(cv,t,fs){cv.font=VF(fs);var w=t.split(/\s+/),best=null;for(var i=1;i<w.length;i++){var a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(cv.measureText(a).width,cv.measureText(b).width);if(!best||m<best.m)best={a:a,b:b,m:m}}return best}
 /* تخطيط الخانات: كل قيمة بأكبر خط يتساع في الخانة؛ الطويل جدًا بيتقسم سطرين بخط أكبر من زمان بدل ما يصغّر باقي الخانات */
 function layoutRows(vals,common){
-  var cv=document.createElement('canvas').getContext('2d'),R=[],F=FS_MAX;
+  var cv=document.createElement('canvas').getContext('2d'),R=[];
+  var cap=VS.auto?FS_MAX:Math.max(20,Math.min(90,+VS.size||50)),dm=Math.max(100,Math.min(160,+VS.dmul||118))/100,F=cap,thr=Math.min(FS_ONE,cap);
+  common=common&&VS.common;
   vals.forEach(function(v,i){
     v=String(v||'').trim();if(!v){R.push(null);return}
     cv.direction=hasAr(v)?'rtl':'ltr';
-    var dig=(i===1||i===3),fs1=fitFs(cv,v,dig?66:FS_MAX,20,BOXW),r={v:v,dig:dig,fs1:fs1,two:null};
-    if(fs1<FS_ONE&&/\s/.test(v)){
-      var fs2=FS_TWO,b;
+    var dig=(i===1||i===3),mx=dig?Math.min(72,Math.round(cap*dm)):cap,fs1=fitFs(cv,v,mx,20,BOXW),r={v:v,dig:dig,fs1:fs1,two:null};
+    if(VS.wrap&&fs1<thr&&/\s/.test(v)){
+      var fs2=Math.min(FS_TWO,cap),b;
       for(;fs2>24;fs2--){b=splitTwo(cv,v,fs2);if(b&&b.m<=BOXW)break}
       b=splitTwo(cv,v,fs2);
       if(b&&fs2>fs1)r.two={fs:fs2,a:b.a,b:b.b};
@@ -4965,13 +4991,13 @@ function layoutRows(vals,common){
   return R.map(function(r){
     if(!r)return null;
     if(r.two)return{fs:r.two.fs,items:[{t:r.two.a,dy:-16},{t:r.two.b,dy:18}]};
-    var fs=common?(r.dig?Math.min(Math.round(F*1.18),r.fs1):Math.min(F,r.fs1)):r.fs1;
+    var fs=common?(r.dig?Math.min(Math.round(F*dm),r.fs1):Math.min(F,r.fs1)):r.fs1;
     return{fs:fs,items:[{t:r.v,dy:2}]};
   });
 }
 function drawLayout(ctx,Ly,cy){
-  if(!Ly)return;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2;
-  Ly.items.forEach(function(it){ctx.direction=hasAr(it.t)?'rtl':'ltr';ctx.font=FONT(Ly.fs);ctx.fillText(it.t,VR(),cy+it.dy);ctx.strokeText(it.t,VR(),cy+it.dy)});
+  if(!Ly)return;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=VS.col;ctx.strokeStyle=VS.col;var lw=vsLw();if(lw>0)ctx.lineWidth=lw;
+  Ly.items.forEach(function(it){ctx.direction=hasAr(it.t)?'rtl':'ltr';ctx.font=VF(Ly.fs);ctx.fillText(it.t,VR(),cy+it.dy);if(lw>0)ctx.strokeText(it.t,VR(),cy+it.dy)});
 }
 function sc(){var e=$('id-res');return Math.min(3,Math.max(1,Math.round(+(e&&e.value)||2)))}
 function flipOn(){var e=$('id-flip');return!!(e&&e.checked)}
@@ -5118,8 +5144,49 @@ async function makeZip(){
   busy=false;
 }
 
+/* ── ZIP (PNG) — نفس إعدادات الخط/الحجم/الوزن + DPI داخل الملف ── */
+function pngBlob(cv,dpi){
+  return new Promise(function(res){cv.toBlob(async function(b){
+    try{
+      var u=new Uint8Array(await b.arrayBuffer()),ppm=Math.round(dpi/0.0254);
+      var chunk=new Uint8Array(21),dv=new DataView(chunk.buffer);
+      dv.setUint32(0,9);chunk.set([112,72,89,115],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);chunk[16]=1;
+      var crc=0xFFFFFFFF;for(var i=4;i<17;i++){crc^=chunk[i];for(var k=0;k<8;k++)crc=(crc>>>1)^(0xEDB88320&-(crc&1))}
+      dv.setUint32(17,(crc^0xFFFFFFFF)>>>0);
+      var out=new Uint8Array(u.length+21);out.set(u.subarray(0,33),0);out.set(chunk,33);out.set(u.subarray(33),54);
+      res(new Blob([out],{type:'image/png'}));
+    }catch(e){res(b)}
+  },'image/png')});
+}
+async function makePngZip(){
+  if(busy)return;var R=selRecs();if(!R.length){alert('مفيش معتمرين متحددين.');return}if(!await precheck(R))return;busy=true;
+  try{
+    await assets();await needZip();
+    var S=sc(),mode=$('id-mode').value,z=new JSZip(),n=0,tot=(mode==='front'?1:R.length)+(mode==='back'?0:1);
+    if(mode!=='back'){z.file('00_الضهر.png',await pngBlob(frontCanvas(S),300*S));n++}
+    if(mode!=='front'){
+      for(var i=0;i<R.length;i++){
+        z.file(('0'+(i+1)).slice(-2)+'_'+fname(R[i].name||R[i].pno)+'.png',await pngBlob(backCanvas(R[i],S),300*S));
+        n++;st('جاري تجهيز الصور '+n+'/'+tot+'...');
+        if(i%3===2)await new Promise(function(r){setTimeout(r,0)});
+      }
+    }
+    var blob=await z.generateAsync({type:'blob',compression:'STORE'});
+    var nm='ID_'+fname(grp().name)+'_PNG.zip';dl(blob,nm);
+    st('✓ اتحمّل '+nm+' ('+(blob.size/1048576).toFixed(1)+' MB) — PNG '+(1181*S)+'×'+(1181*S)+' = 10×10 سم بـ '+(300*S)+' DPI.','ok');
+  }catch(e){console.error(e);st('✗ '+e.message,'err')}
+  busy=false;
+}
 /* ── PSD (طبقات: قالب + طبقة لكل خانة) ── */
-var PSD_FONT='Tajawal-ExtraBold';
+var PSD_WN={400:'Regular',500:'Medium',700:'Bold',800:'ExtraBold'};
+function psdFontName(){var f=VS.fam,w=+VS.w||800,n=PSD_WN[w]||'Regular';
+  if(f==='Tahoma')return w>=700?'Tahoma-Bold':'Tahoma';
+  if(f==='Arial')return w>=700?'Arial-BoldMT':'ArialMT';
+  if(f==='Segoe UI')return w>=700?'SegoeUI-Bold':'SegoeUI';
+  if(f==='Traditional Arabic')return w>=700?'TraditionalArabic-Bold':'TraditionalArabic';
+  if(f==='IBM Plex Sans Arabic')return w>=700?'IBMPlexSansArabic-Bold':w>=500?'IBMPlexSansArabic-Medium':'IBMPlexSansArabic';
+  if(f==='Almarai'&&w===500)n='Regular';if(f==='Amiri'&&w!==400)n='Bold';
+  return f.replace(/\s+/g,'')+'-'+n}
 function psdDoc(r,k,front,ox,nocomp,oy){
   ox=ox||0;oy=oy||0;var W=Math.round(1181*k),bg=mkCanvas(k);
   var bgx=bg.getContext('2d');if(!front)bgx.filter='none';bgx.drawImage(front?IMG.f:IMG.b,0,0,1181,1181);bgx.filter='none';
@@ -5134,12 +5201,12 @@ function psdDoc(r,k,front,ox,nocomp,oy){
         var w=Math.min(W-x0,Math.ceil((BOXW+32)*k)),h=Math.min(W-y0,Math.ceil(88*k));
         var lc=document.createElement('canvas');lc.width=w;lc.height=h;var x=lc.getContext('2d');
         x.scale(k,k);x.translate(-x0/k,-y0/k);
-        x.fillStyle='#020c24';x.strokeStyle='#020c24';x.lineWidth=2;x.direction=hasAr(it.t)?'rtl':'ltr';x.textAlign='center';x.textBaseline='middle';x.font=FONT(tf.fs);
-        x.fillText(it.t,RIGHT,ROWS[i]+it.dy);x.strokeText(it.t,RIGHT,ROWS[i]+it.dy);
+        x.fillStyle=VS.col;x.strokeStyle=VS.col;var _lw=vsLw();if(_lw>0)x.lineWidth=_lw;x.direction=hasAr(it.t)?'rtl':'ltr';x.textAlign='center';x.textBaseline='middle';x.font=VF(tf.fs);
+        x.fillText(it.t,RIGHT,ROWS[i]+it.dy);if(_lw>0)x.strokeText(it.t,RIGHT,ROWS[i]+it.dy);
         var lay={name:PSD_LBL[i]+(j?' - سطر 2':''),left:x0+ox,top:y0+oy,canvas:lc};
         /* طبقة نص حقيقية: محاذاة منتصف (فوتوشوب CS5 بيعكس يمين/يسار) ونقطة الأصل للنص = مركز الخانة بالضبط (مش بتعويض عرض النص) */
         lay.text={text:it.t,transform:[1,0,0,1,RIGHT*k+ox,(ROWS[i]+it.dy+tf.fs*0.35)*k+oy],antiAlias:'smooth',orientation:'horizontal',
-          style:{font:{name:PSD_FONT},fontSize:tf.fs*k,fillColor:{r:11,g:42,b:91},autoLeading:true,fauxBold:false},
+          style:{font:{name:psdFontName()},fontSize:tf.fs*k,fillColor:hexRgb(VS.col),autoLeading:true,fauxBold:false},
           paragraphStyle:{justification:'center'}};
         kids.push(lay);
       });
@@ -5254,7 +5321,16 @@ $('id-read').onclick=function(){
 };
 $('id-clear').onclick=async function(){if(await uiConfirm('مسح كل أرقام التأشيرات المحفوظة للمجموعة دي؟')){idc().v={};save();sbSaveGroup(grp());idTable();st('اتمسحت.')}};
 $('id-pv-btn').onclick=preview;$('id-pv-sel').onchange=preview;$('id-flip').onchange=preview;
-$('id-pdf').onclick=makePdf;$('id-zip').onclick=makeZip;
+(function(){
+  var ids=['ids-fam','ids-w','ids-auto','ids-size','ids-dmul','ids-col','ids-common','ids-wrap'];
+  function toUI(){$('ids-fam').value=VS.fam;$('ids-w').value=String(VS.w);$('ids-auto').value=VS.auto?'1':'0';$('ids-size').value=VS.size;$('ids-dmul').value=VS.dmul;$('ids-col').value=VS.col;$('ids-common').checked=!!VS.common;$('ids-wrap').checked=!!VS.wrap;$('ids-size').disabled=!!VS.auto}
+  function fromUI(){VS.fam=$('ids-fam').value||'Tajawal';VS.w=+$('ids-w').value||800;VS.auto=$('ids-auto').value==='1';VS.size=Math.max(20,Math.min(90,+$('ids-size').value||50));VS.dmul=Math.max(100,Math.min(160,+$('ids-dmul').value||118));VS.col=$('ids-col').value||'#020c24';VS.common=$('ids-common').checked;VS.wrap=$('ids-wrap').checked;$('ids-size').disabled=VS.auto;vsSave()}
+  var tm;function chg(){fromUI();clearTimeout(tm);tm=setTimeout(preview,150)}
+  ids.forEach(function(i){$(i).addEventListener('input',chg);$(i).addEventListener('change',chg)});
+  $('ids-reset').onclick=function(){Object.assign(VS,VS_DEF);vsSave();toUI();preview()};
+  toUI();
+})();
+$('id-pdf').onclick=makePdf;$('id-zip').onclick=makeZip;$('id-pngzip').onclick=makePngZip;
 
 /* ── عينة JPG بنفس شكل ورقة الـ PSD بالظبط (A4، وش | ضهر، نفس عدد الصفوف) ── */
 function sheetComposite(rs,k){
