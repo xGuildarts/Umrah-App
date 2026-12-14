@@ -4772,7 +4772,7 @@ var AGPSD='https://cdn.jsdelivr.net/npm/ag-psd@30.1.1/dist/bundle.js';
 var PSD_LBL=['الاسم','رقم الجواز','المشرف','الهاتف','فندق المدينة','فندق مكة','الوكيل'];
 var FIELDS=[['sup','id-sup'],['ph','id-ph'],['med','id-med'],['mak','id-mak'],['agent','id-agent']];
 var ROWS=[365,461,558,656,751,845,940];   /* مراكز الصفوف على التصميم 1181×1181 */
-var RIGHT=397,BOXW=478;   /* RIGHT = مركز الخانة الأفقي، BOXW = عرض الكتابة المسموح */                        /* حافة النص اليمين وعرض الخانة */
+var RIGHT=397,BOXW=486;   /* RIGHT = مركز الخانة الأفقي، BOXW = عرض الكتابة المسموح */                        /* حافة النص اليمين وعرض الخانة */
 var IMG={},_T=0,busy=false;
 
 function idc(g){g=g||grp();if(!g.idc||typeof g.idc!=='object')g.idc={};if(!g.idc.v||typeof g.idc.v!=='object')g.idc.v={};return g.idc}
@@ -4943,27 +4943,35 @@ async function assets(){
 function FONT(px){return'800 '+px+'px Tajawal,"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif'}
 function hasAr(s){return/[\u0600-\u06FF]/.test(s)}
 function VR(){return RIGHT}
-function commonFs(vals){
-  var mc=document.createElement('canvas').getContext('2d'),m=62;
-  vals.forEach(function(v){v=String(v||'').trim();if(!v)return;mc.direction=hasAr(v)?'rtl':'ltr';var fs=62;
-    while(fs>20){mc.font=FONT(fs);if(mc.measureText(v).width<=BOXW)break;fs-=1}
-    if(fs<m)m=fs});
-  return m
+var FS_MAX=60,FS_ONE=40,FS_TWO=38;
+function fitFs(cv,t,mx,mn,w){var fs=mx;while(fs>mn){cv.font=FONT(fs);if(cv.measureText(t).width<=w)break;fs-=1}cv.font=FONT(fs);return fs}
+function splitTwo(cv,t,fs){cv.font=FONT(fs);var w=t.split(/\s+/),best=null;for(var i=1;i<w.length;i++){var a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(cv.measureText(a).width,cv.measureText(b).width);if(!best||m<best.m)best={a:a,b:b,m:m}}return best}
+/* تخطيط الخانات: كل قيمة بأكبر خط يتساع في الخانة؛ الطويل جدًا بيتقسم سطرين بخط أكبر من زمان بدل ما يصغّر باقي الخانات */
+function layoutRows(vals,common){
+  var cv=document.createElement('canvas').getContext('2d'),R=[],F=FS_MAX;
+  vals.forEach(function(v,i){
+    v=String(v||'').trim();if(!v){R.push(null);return}
+    cv.direction=hasAr(v)?'rtl':'ltr';
+    var dig=(i===1||i===3),fs1=fitFs(cv,v,dig?66:FS_MAX,20,BOXW),r={v:v,dig:dig,fs1:fs1,two:null};
+    if(fs1<FS_ONE&&/\s/.test(v)){
+      var fs2=FS_TWO,b;
+      for(;fs2>24;fs2--){b=splitTwo(cv,v,fs2);if(b&&b.m<=BOXW)break}
+      b=splitTwo(cv,v,fs2);
+      if(b&&fs2>fs1)r.two={fs:fs2,a:b.a,b:b.b};
+    }
+    if(!r.two&&!dig)F=Math.min(F,r.fs1);
+    R.push(r);
+  });
+  return R.map(function(r){
+    if(!r)return null;
+    if(r.two)return{fs:r.two.fs,items:[{t:r.two.a,dy:-16},{t:r.two.b,dy:18}]};
+    var fs=common?(r.dig?Math.min(Math.round(F*1.18),r.fs1):Math.min(F,r.fs1)):r.fs1;
+    return{fs:fs,items:[{t:r.v,dy:2}]};
+  });
 }
-function drawVal(ctx,txt,cy,F){
-  txt=String(txt||'').trim();if(!txt)return;
-  ctx.direction=hasAr(txt)?'rtl':'ltr';ctx.textAlign='center';ctx.textBaseline='middle';
-  var fs=F||62;
-  if(!F)while(fs>20){ctx.font=FONT(fs);if(ctx.measureText(txt).width<=BOXW)break;fs-=1}
-  ctx.font=FONT(fs);
-  ctx.lineWidth=1.8;
-  if(ctx.measureText(txt).width<=BOXW){ctx.fillText(txt,VR(),cy+2);ctx.strokeText(txt,VR(),cy+2);return}
-  /* طويل: سطرين */
-  var w=txt.split(/\s+/),best=null;
-  for(var i=1;i<w.length;i++){var a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(ctx.measureText(a).width,ctx.measureText(b).width);if(!best||m<best.m)best={a:a,b:b,m:m}}
-  if(!best){best={a:txt,b:'',m:0}}
-  fs=36;do{ctx.font=FONT(fs);fs-=1}while(fs>24&&Math.max(ctx.measureText(best.a).width,ctx.measureText(best.b).width)>BOXW);
-  ctx.fillText(best.a,VR(),cy-15);ctx.strokeText(best.a,VR(),cy-15);if(best.b){ctx.fillText(best.b,VR(),cy+17);ctx.strokeText(best.b,VR(),cy+17)}
+function drawLayout(ctx,Ly,cy){
+  if(!Ly)return;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=2;
+  Ly.items.forEach(function(it){ctx.direction=hasAr(it.t)?'rtl':'ltr';ctx.font=FONT(Ly.fs);ctx.fillText(it.t,VR(),cy+it.dy);ctx.strokeText(it.t,VR(),cy+it.dy)});
 }
 function sc(){var e=$('id-res');return Math.min(3,Math.max(1,Math.round(+(e&&e.value)||2)))}
 function flipOn(){var e=$('id-flip');return!!(e&&e.checked)}
@@ -4997,8 +5005,8 @@ function drawRowsFrame(x){
   x.restore();
 }
 function drawBackVals(x,r){var c=idc();x.fillStyle='#020c24';x.strokeStyle='#020c24';
-  if(isSup(r.p)){[supTxt(r.p),'',c.sup,supPhone(r.p)||c.ph,c.med,c.mak,c.agent].forEach(function(v,i){drawVal(x,v,ROWS[i])});return}
-  var vv=[r.name,r.pno,c.sup,c.ph,c.med,c.mak,c.agent],F=commonFs(vv);vv.forEach(function(v,i){var FF=(i===1||i===3)?Math.min(F*1.18,commonFs([v])):F;drawVal(x,v,ROWS[i],FF)})}
+  var sp=isSup(r.p),vals=sp?[supTxt(r.p),'',c.sup,supPhone(r.p)||c.ph,c.med,c.mak,c.agent]:[r.name,r.pno,c.sup,c.ph,c.med,c.mak,c.agent];
+  layoutRows(vals,!sp).forEach(function(Ly,i){drawLayout(x,Ly,ROWS[i])})}
 function mkRaw(k){k=k||1;var cv=document.createElement('canvas');cv.width=cv.height=Math.round(1181*k);var x=cv.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.scale(k,k);return cv}
 function mirrorInto(src,k){var cv=mkRaw(k);var x=cv.getContext('2d');if(flipOn()){x.translate(1181,0);x.scale(-1,1)}x.drawImage(src,0,0,1181,1181);return cv}
 function backTpl(k){var cv=mkRaw(k);var x=cv.getContext('2d');x.filter='none';x.drawImage(IMG.b,0,0,1181,1181);x.filter='none';return mirrorInto(cv,k)}
@@ -5112,37 +5120,21 @@ async function makeZip(){
 
 /* ── PSD (طبقات: قالب + طبقة لكل خانة) ── */
 var PSD_FONT='Tajawal-ExtraBold';
-/* نفس منطق drawVal بس بيرجّع الأسطر + العرض عشان نحط كل سطر كطبقة نص (ثابتة من الحافة اليمين) */
-function psdFit(txt,F){
-  txt=String(txt||'').trim();var cv=document.createElement('canvas').getContext('2d');
-  cv.direction=hasAr(txt)?'rtl':'ltr';var fs=F||56;
-  if(!F)while(fs>20){cv.font=FONT(fs);if(cv.measureText(txt).width<=BOXW)break;fs-=1}
-  cv.font=FONT(fs);
-  if(cv.measureText(txt).width<=BOXW)return{fs:fs,items:[{t:txt,dy:2,w:cv.measureText(txt).width}]};
-  var w=txt.split(/\s+/),best=null;
-  for(var i=1;i<w.length;i++){var a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),m=Math.max(cv.measureText(a).width,cv.measureText(b).width);if(!best||m<best.m)best={a:a,b:b,m:m}}
-  if(!best)best={a:txt,b:'',m:0};
-  fs=36;do{cv.font=FONT(fs);fs-=1}while(fs>24&&Math.max(cv.measureText(best.a).width,cv.measureText(best.b).width)>BOXW);
-  cv.font=FONT(fs);
-  var it=[{t:best.a,dy:best.b?-15:2,w:cv.measureText(best.a).width}];if(best.b)it.push({t:best.b,dy:17,w:cv.measureText(best.b).width});
-  return{fs:fs,items:it};
-}
 function psdDoc(r,k,front,ox,nocomp,oy){
   ox=ox||0;oy=oy||0;var W=Math.round(1181*k),bg=mkCanvas(k);
   var bgx=bg.getContext('2d');if(!front)bgx.filter='none';bgx.drawImage(front?IMG.f:IMG.b,0,0,1181,1181);bgx.filter='none';
   var kids=[{name:front?'الضهر - القالب (ثابت)':'الوش - القالب',left:0,top:0,canvas:bg}];kids[0].left=ox;kids[0].top=oy;
   if(!front){
-    var c=idc(),vals=[r.name,r.pno,c.sup,c.ph,c.med,c.mak,c.agent];
+    var c=idc(),vals=[r.name,r.pno,c.sup,c.ph,c.med,c.mak,c.agent],LAY=layoutRows(vals,true);
     vals.forEach(function(v,i){
-      if(!String(v||'').trim())return;
-      var FF0=commonFs(vals),FF1=(i===1||i===3)?Math.min(FF0*1.18,commonFs([v])):FF0;var tf=psdFit(v,FF1);
+      var tf=LAY[i];if(!tf)return;
       tf.items.forEach(function(it,j){
         /* الرسم (صورة الطبقة): نفس شكل drawVal بالظبط لسطر واحد */
-        var x0=Math.max(0,Math.floor((RIGHT-BOXW/2-16)*k)),y0=Math.max(0,Math.floor((ROWS[i]+it.dy-34)*k));
-        var w=Math.min(W-x0,Math.ceil((BOXW+32)*k)),h=Math.min(W-y0,Math.ceil(68*k));
+        var x0=Math.max(0,Math.floor((RIGHT-BOXW/2-16)*k)),y0=Math.max(0,Math.floor((ROWS[i]+it.dy-44)*k));
+        var w=Math.min(W-x0,Math.ceil((BOXW+32)*k)),h=Math.min(W-y0,Math.ceil(88*k));
         var lc=document.createElement('canvas');lc.width=w;lc.height=h;var x=lc.getContext('2d');
         x.scale(k,k);x.translate(-x0/k,-y0/k);
-        x.fillStyle='#020c24';x.strokeStyle='#020c24';x.lineWidth=1.8;x.direction=hasAr(it.t)?'rtl':'ltr';x.textAlign='center';x.textBaseline='middle';x.font=FONT(tf.fs);
+        x.fillStyle='#020c24';x.strokeStyle='#020c24';x.lineWidth=2;x.direction=hasAr(it.t)?'rtl':'ltr';x.textAlign='center';x.textBaseline='middle';x.font=FONT(tf.fs);
         x.fillText(it.t,RIGHT,ROWS[i]+it.dy);x.strokeText(it.t,RIGHT,ROWS[i]+it.dy);
         var lay={name:PSD_LBL[i]+(j?' - سطر 2':''),left:x0+ox,top:y0+oy,canvas:lc};
         /* طبقة نص حقيقية: محاذاة منتصف (فوتوشوب CS5 بيعكس يمين/يسار) ونقطة الأصل للنص = مركز الخانة بالضبط (مش بتعويض عرض النص) */
