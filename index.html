@@ -791,9 +791,11 @@ window.alert=function(m){window.uiAlert(m)};
   <button type="button" role="tab" data-go="letter">✉️ الخطابات</button>
   <button type="button" role="tab" data-go="id">🆔 كارنيه المعتمر</button>
   <button type="button" role="tab" data-go="visa">🛂 التأشيرات</button>
+  <button type="button" role="tab" data-go="ops">📌 المتابعة</button>
   <button type="button" role="tab" data-go="chk">✅ مراجعة وأدوات</button>
 </nav>
 
+<div class="card" id="ops-card" data-tab="ops"><div class="sec-t">📌 متابعة الرحلة</div><div id="ops-body"></div></div>
 <div class="card" id="chk-card" data-tab="chk">
   <div class="sec-t">✅ مراجعة قبل السفر وأدوات</div>
   <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">
@@ -1471,7 +1473,8 @@ function noBed(p,g){return !!p.nobed||isInf(p,g)}
 function noBedLbl(p,g){return isInf(p,g)?'رضيع':'طفل'}
 function noBedLblEn(p,g){return isInf(p,g)?'Infant':'Child'}
 /* مشرف / مشرف مساعد */
-function supTxt(p){return p.sup?'مشرف':(p.asup?'مشرف مساعد':'')}
+function hasVisaOwn(p){var g=S.groups.find(function(x){return x.id===p.g});return!!(g&&g.ops&&g.ops.hv&&g.ops.hv[p.id])}
+function supTxt(p){return[p.sup?'مشرف':(p.asup?'مشرف مساعد':''),hasVisaOwn(p)?'معاه تأشيرة':''].filter(Boolean).join(' - ')}
 function longNm(p){return!!p.mrz&&p.mrz.split('\n')[0].slice(5).replace(/<+$/,'').length>=38}
 function okName(x){return!x||/^[A-Z][A-Z '\-]*$/.test(x)}
 function nextRoom(){var mx=0;list().forEach(function(p){var n=parseInt(p.rno);if(n>mx)mx=n});return String(mx+1)}
@@ -1663,7 +1666,7 @@ async function sbLoad(){
   if(!gs||!ps||pend>0)return;
   if(gs.length){
     var _og={};S.groups.forEach(function(x){_og[x.id]=x});
-    S.groups=gs.map(function(g){return{id:g.id,name:g.name,trip:g.trip||'',date:g.date||'',pr:g.prices||{},minPct:g.min_pct==null?50:+g.min_pct,tk:(g.tk&&Object.keys(g.tk).length?g.tk:(_og[g.id]||{}).tk)||{},hd:(g.tk&&g.tk.__hd)||(_og[g.id]||{}).hd,pc:(g.tk&&g.tk.__pc)||(_og[g.id]||{}).pc||{mode:'pct',amt:0,per:{}},ex:exMerge(g.tk&&g.tk.__ex,(_og[g.id]||{}).ex),idc:(g.tk&&g.tk.__idc)||(_og[g.id]||{}).idc,cap:(g.tk&&g.tk.__cap)||(_og[g.id]||{}).cap,locked:!!((g.tk&&g.tk.__lk)||(_og[g.id]||{}).locked),lockedAt:(g.tk&&g.tk.__lk)||(_og[g.id]||{}).lockedAt}});
+    S.groups=gs.map(function(g){return{id:g.id,name:g.name,trip:g.trip||'',date:g.date||'',pr:g.prices||{},minPct:g.min_pct==null?50:+g.min_pct,tk:(g.tk&&Object.keys(g.tk).length?g.tk:(_og[g.id]||{}).tk)||{},hd:(g.tk&&g.tk.__hd)||(_og[g.id]||{}).hd,pc:(g.tk&&g.tk.__pc)||(_og[g.id]||{}).pc||{mode:'pct',amt:0,per:{}},ex:exMerge(g.tk&&g.tk.__ex,(_og[g.id]||{}).ex),idc:(g.tk&&g.tk.__idc)||(_og[g.id]||{}).idc,ops:(g.tk&&g.tk.__ops)||(_og[g.id]||{}).ops,cap:(g.tk&&g.tk.__cap)||(_og[g.id]||{}).cap,locked:!!((g.tk&&g.tk.__lk)||(_og[g.id]||{}).locked),lockedAt:(g.tk&&g.tk.__lk)||(_og[g.id]||{}).lockedAt}});
     var _old={};S.people.forEach(function(x){_old[x.id]=x});
     S.people=ps.filter(function(p){return DELQ.indexOf(p.id)<0}).map(function(p){return{
       id:p.id,ua:p.updated_at||'',g:p.group_id,sur:p.surname,giv:p.given,pno:p.pno||'',
@@ -1688,7 +1691,7 @@ async function sbSaveGroup0(g){
   var body={id:g.id,name:g.name,trip:g.trip||'',date:g.date||null,prices:g.pr||{},min_pct:g.minPct==null?50:g.minPct};
   var opt=function(){return{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)}};
   if(sbTk&&g.hd&&g.hd.ar){try{var _sv=await sbFetch('fm_groups?id=eq.'+g.id+'&select=tk'),_sh=_sv&&_sv[0]&&_sv[0].tk&&_sv[0].tk.__hd;if(_sh&&_sh.ar){g.hd.arok=g.hd.arok||{};Object.keys(_sh.ar).forEach(function(k){if(_sh.arok&&_sh.arok[k]&&!g.hd.arok[k]){g.hd.ar[k]=_sh.ar[k];g.hd.arok[k]=1}})}}catch(e){}}
-  if(sbTk)body.tk=Object.assign({},g.tk||{},g.hd?{__hd:g.hd}:{},g.pc?{__pc:g.pc}:{},g.ex?{__ex:g.ex}:{},g.idc?{__idc:g.idc}:{},g.locked?{__lk:g.lockedAt||1}:{},g.cap?{__cap:g.cap}:{});
+  if(sbTk)body.tk=Object.assign({},g.tk||{},g.hd?{__hd:g.hd}:{},g.pc?{__pc:g.pc}:{},g.ex?{__ex:g.ex}:{},g.idc?{__idc:g.idc}:{},g.ops?{__ops:g.ops}:{},g.locked?{__lk:g.lockedAt||1}:{},g.cap?{__cap:g.cap}:{});
   var r=await sbFetch('fm_groups?on_conflict=id',opt());
   if(r===null&&sbTk){
     delete body.tk;
@@ -5417,13 +5420,14 @@ idLoad();idTable();
 </script>
 <script>
 (function(){
-  var KEY='am_active_tab', names=['pax','grp','meal','letter','id','visa','chk'];
+  var KEY='am_active_tab', names=['pax','grp','meal','letter','id','visa','ops','chk'];
   var btns=[].slice.call(document.querySelectorAll('#tabs-bar [data-go]'));
   function show(t,remember){
     if(names.indexOf(t)<0) t='pax';
     [].forEach.call(document.querySelectorAll('[data-tab]'),function(el){ el.classList.toggle('tab-hide',el.getAttribute('data-tab')!==t); });
     btns.forEach(function(b){ b.setAttribute('aria-selected',b.getAttribute('data-go')===t?'true':'false'); });
     if(remember){ try{localStorage.setItem(KEY,t)}catch(e){} }
+    if(t==='ops'&&window.opsRender){ window.opsRender() }
     if(t==='chk'&&window.chkRender){ try{window.chkRender()}catch(e){console.error(e)} }
     if(t==='id'&&window.idRefresh){ try{window.idRefresh()}catch(e){console.error(e)} }
     if(t==='visa'&&window.visaRefresh){ try{window.visaRefresh()}catch(e){console.error(e)} }
@@ -5451,7 +5455,7 @@ function checks(){
   add('warn','جواز قرب ينتهي',by(function(p){return expStatus(p.exp,g.date).cls==='tag-warn'}));
   add('warn','من غير جنس',by(function(p){return!p.sex}));
   add('warn','من غير تاريخ ميلاد',by(function(p){return!p.dob}));
-  if(hasV)add('bad','من غير رقم تأشيرة',by(function(p){return p.pno&&!c.v[nk(p.pno)]}));
+  if(hasV)add('bad','من غير رقم تأشيرة',by(function(p){return p.pno&&!c.v[nk(p.pno)]&&!hasVisaOwn(p)}));
   else if(l.length)add('warn','التأشيرات',[],'لسه ملف التأشيرات ما اترفعش (تبويب كارنيه المعتمر)');
   add('warn','من غير رقم غرفة',by(function(p){return!p.rno}));
   add('warn','نوع التسكين مش محدد',by(function(p){return!p.room}));
@@ -6485,5 +6489,69 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
 })();
 </script>
 
+<script>
+/* ══ متابعة الرحلة ══ */
+(function(){
+var BASE=[
+ {id:'pass',n:'إرسال الجواز للوكيل السعودي',skip:1},
+ {id:'visa',n:'التأشيرة طلعت',skip:1,need:'pass'},
+ {id:'idc',n:'إرسال الـ ID للطباعة'},
+ {id:'rawda',n:'إرسال التأشيرة لحجز الروضة',need:'visa'}];
+function ops(g){var o=g.ops||(g.ops={});['hv','d','due'].forEach(function(k){o[k]=o[k]||{}});o.c=o.c||[];return o}
+function tasks(g){return BASE.concat(ops(g).c)}
+function nm(p){return arText(p)||nameFull(p)}
+function has(g,p){return!!ops(g).hv[p.id]}
+function done(g,t,p){var o=ops(g);if(o.d[t.id]&&o.d[t.id][p.id])return true;return t.id==='visa'&&!!idc(g).v[nk(p.pno)]&&!!nk(p.pno)}
+function na(g,t,p){return!!(t.skip&&has(g,p))}
+function ready(g,t,p){if(!t.need)return true;if(t.need==='visa'&&has(g,p))return true;return done(g,BASE.filter(function(x){return x.id===t.need})[0],p)}
+function left(g,t){var o=ops(g);if(!o.due[t.id]||!g.date)return null;return Math.round((new Date(g.date)-new Date(new Date().toISOString().slice(0,10)))/864e5)-(+o.due[t.id])}
+function status(g,l){return tasks(g).map(function(t){
+ var r={t:t,now:[],wait:0,ok:0,left:left(g,t)};
+ if(t.gen){if((ops(g).d[t.id]||{}).g)r.ok=1;else r.now=[null];return r}
+ l.forEach(function(p){if(na(g,t,p))return;if(done(g,t,p))r.ok++;else if(ready(g,t,p))r.now.push(p);else r.wait++});return r})}
+function dueTxt(r){if(r.left===null||!r.now.length)return'';return r.left<0?' ⛔ متأخر '+(-r.left)+' يوم':r.left===0?' ⚠️ آخر يوم النهارده':' ⏳ فاضل '+r.left+' يوم'}
+function summary(g){var s='📌 متابعة '+g.name+(g.date?' — السفر '+fmtDate(g.date):'');
+ status(g,list()).forEach(function(r){if(!r.now.length)return;s+='\n\n▫️ '+r.t.n+dueTxt(r)+(r.t.gen?'':' — ناقص '+r.now.length+':\n'+r.now.map(nm).join('، '))});return s}
+var T;function commit(){var g=grp();saveNow();clearTimeout(T);if(SB.url&&SB.key){DIRTY['g'+g.id]=1;dsave();T=setTimeout(function(){sbSaveGroup(g)},900)}draw()}
+function badge(){var b=document.querySelector('[data-go="ops"]');if(!b||!S.groups.length)return;var n=status(grp(),list()).filter(function(r){return r.now.length}).length;b.textContent='📌 المتابعة'+(n?' ('+n+')':'')}
+function draw(){
+ badge();var g=grp(),o=ops(g),l=list(),st=status(g,l),ts=tasks(g),per=ts.filter(function(t){return!t.gen});
+ var h='<p class="hint">'+esc(g.name)+' — '+l.length+' فرد، منهم '+l.filter(function(p){return has(g,p)}).length+' معاهم تأشيرة</p>';
+ h+=st.map(function(r){var t=r.t,late=r.left!==null&&r.left<0&&r.now.length,c=!r.now.length&&!r.wait?'var(--ok)':late?'var(--bad)':'var(--warn)';
+  return'<div style="border:1px solid var(--line);border-right:4px solid '+c+';border-radius:8px;padding:7px 10px;margin-bottom:5px">'
+  +(t.gen?'<label><input type="checkbox" data-gen="'+t.id+'"'+(r.ok?' checked':'')+'> <b>'+esc(t.n)+'</b></label>':'<b>'+esc(t.n)+'</b> — ✅ '+r.ok+' | ❌ ناقص '+r.now.length+(r.wait?' | ⏸️ مستني الخطوة اللي قبلها '+r.wait:''))
+  +dueTxt(r)+' <label class="hint">قبل السفر بـ <input type="number" min="0" data-due="'+t.id+'" value="'+esc(o.due[t.id]||'')+'" style="width:55px"> يوم</label>'
+  +(BASE.indexOf(t)<0?' <button class="sec" data-del="'+t.id+'">🗑️</button>':'')
+  +(r.now[0]?'<div class="hint">'+r.now.map(function(p){return esc(nm(p))}).join('، ')+'</div>':'')+'</div>'}).join('');
+ h+='<div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap"><input id="ops-new" placeholder="مهمة جديدة…"><label><input type="checkbox" id="ops-gen"> مهمة عامة للرحلة (مش لكل فرد)</label><button id="ops-add">➕ إضافة</button></div>';
+ h+='<div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap"><button class="sec" id="ops-agent">📄 كشف الوكيل (من غير أصحاب التأشيرات)</button><input id="ops-me" dir="ltr" placeholder="رقم الواتساب بتاعك" value="'+esc(o.me||'')+'"><button class="sec" id="ops-wa">📲 ابعتلي الناقص واتساب</button></div>';
+ h+='<div style="overflow:auto"><table><tr><th>الاسم</th><th>معاه تأشيرة</th>'+per.map(function(t){return'<th>'+esc(t.n)+'<br><button class="sec" data-all="'+t.id+'">✓ الكل</button></th>'}).join('')+'</tr>'
+  +l.map(function(p){return'<tr><td>'+esc(nm(p))+'</td><td><input type="checkbox" data-hv="'+p.id+'"'+(has(g,p)?' checked':'')+'></td>'+per.map(function(t){
+   if(na(g,t,p))return'<td>—</td>';var d=done(g,t,p),manual=(o.d[t.id]||{})[p.id];
+   return'<td><input type="checkbox" data-t="'+t.id+'" data-p="'+p.id+'" title="'+esc(manual||'')+'"'+(d?' checked':'')+(d&&!manual?' disabled':'')+'></td>'}).join('')+'</tr>'}).join('')+'</table></div>';
+ $('ops-body').innerHTML=h;
+}
+function today(){return new Date().toISOString().slice(0,10)}
+function mark(o,t,k,v){o.d[t]=o.d[t]||{};if(v)o.d[t][k]=today();else delete o.d[t][k]}
+$('ops-body').addEventListener('change',function(e){var x=e.target,d=x.dataset,o=ops(grp());
+ if(d.hv){if(x.checked)o.hv[d.hv]=1;else delete o.hv[d.hv];commit();render()}
+ else if(d.t){mark(o,d.t,d.p,x.checked);commit()}
+ else if(d.gen){mark(o,d.gen,'g',x.checked);commit()}
+ else if(d.due){o.due[d.due]=x.value;commit()}
+ else if(x.id==='ops-me'){o.me=x.value;commit()}});
+$('ops-body').addEventListener('click',async function(e){var b=e.target.closest('button');if(!b)return;var g=grp(),o=ops(g);
+ if(b.id==='ops-add'){var n=$('ops-new').value.trim();if(!n)return;o.c.push({id:'c'+Date.now(),n:n,gen:$('ops-gen').checked});commit()}
+ else if(b.dataset.del){if(await uiConfirm('حذف المهمة؟')){o.c=o.c.filter(function(t){return t.id!==b.dataset.del});commit()}}
+ else if(b.dataset.all){var t=tasks(g).filter(function(t){return t.id===b.dataset.all})[0];if(!await uiConfirm('تعليم "'+t.n+'" إنها اتعملت لكل الجاهزين؟'))return;
+  list().forEach(function(p){if(!na(g,t,p)&&!done(g,t,p)&&ready(g,t,p))mark(o,t.id,p.id,true)});commit()}
+ else if(b.id==='ops-wa'){var w=waNum(o.me);if(!w){say('اكتب رقمك الأول','err');return}window.open('https://wa.me/'+w+'?text='+encodeURIComponent(summary(g)))}
+ else if(b.id==='ops-agent'){var q=function(v){return'"'+String(v||'').replace(/"/g,'""')+'"'};
+  var rows=[['Surname','Given','Passport','Nationality','Sex','DOB','Expiry']].concat(list().filter(function(p){return!has(g,p)}).map(function(p){return[p.sur,p.giv,p.pno,p.nat,p.sex,p.dob,p.exp]}));
+  dl(new Blob(['\ufeff'+rows.map(function(r){return r.map(q).join(',')}).join('\r\n')],{type:'text/csv'}),'agent-'+g.name+'.csv')}});
+window.opsRender=draw;
+var rd=window.render;window.render=function(){var r=rd.apply(this,arguments);try{badge();if(!document.querySelector('#ops-card').classList.contains('tab-hide')&&!$('ops-body').contains(document.activeElement))draw()}catch(e){console.error(e)}return r};
+try{draw()}catch(e){console.error(e)}
+})();
+</script>
 </body>
 </html>
