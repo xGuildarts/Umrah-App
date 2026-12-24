@@ -1888,13 +1888,12 @@ function extractLines(raw){
 ══════════════════════════════════════════ */
 async function addPerson(p){
   if(!p.sur&&!p.giv){say('مقدرتش أقرا الاسم — جرّب تاني.','err');beep(200);return false}
-  var dup=p.pno?S.people.find(function(x){return x.pno&&x.pno===p.pno}):null;
+  var dup=p.pno?S.people.find(function(x){return x.g===grp().id&&x.pno&&x.pno===p.pno}):null;
   if(dup){
-    var dg=S.groups.find(function(g){return g.id===dup.g});
-    say('⚠️ الجواز متسجل في: '+(dg?dg.name:'مجموعة تانية')+' — '+nameFull(dup),'err');
+    say('⚠️ الجواز متسجل في الرحلة دي بالفعل — '+nameFull(dup),'err');
     beep(200);return false;
   }
-  var nd=(p.dob&&!dup)?S.people.find(function(x){return x.dob===p.dob&&nameFull(x)===nameFull(p)}):null;
+  var nd=(p.dob&&!dup)?S.people.find(function(x){return x.g===grp().id&&x.dob===p.dob&&nameFull(x)===nameFull(p)}):null;
   if(nd&&!await uiConfirm('⚠️ نفس الاسم وتاريخ الميلاد متسجل قبل كده (جواز '+(nd.pno||'؟')+'). تضيفه برضو؟')){say('اتلغى — متكرر.','warn');beep(200);return false}
   p.id=newId();p.g=grp().id;
   var cb=$('cur-bk')?$('cur-bk').value.trim():'';if(cb&&!p.bk)p.bk=cb;
@@ -2658,8 +2657,8 @@ $('ed-save').onclick=async function(){
   var su=$('ed-sur').value.trim().toUpperCase(),gi=$('ed-giv').value.trim().toUpperCase(),pno=$('ed-pno').value.trim().toUpperCase();
   if(!su&&!gi){alert('لازم اسم.');return}
   if(!okName(su)||!okName(gi)){alert('الاسم لازم حروف إنجليزي بس (A-Z).');return}
-  if(pno){var dup=S.people.find(function(x){return x.id!==p.id&&x.pno&&x.pno===pno});
-    if(dup){alert('⚠️ رقم الجواز ده متسجل قبل كده لـ: '+nameFull(dup));return}}
+  if(pno){var dup=S.people.find(function(x){return x.id!==p.id&&x.g===p.g&&x.pno&&x.pno===pno});
+    if(dup){alert('⚠️ رقم الجواز ده متسجل في نفس الرحلة لـ: '+nameFull(dup));return}}
   var _nr=$('ed-rno').value.trim(),_ph=$('ed-ph').value.trim();
   if(_ph&&(function(){var n=waNum(_ph);return n.length<11||n.length>15})()){alert('رقم الموبايل غير صحيح');return}
   if(_nr!==String(p.rno||'')){var _tp=Object.assign({},p,{room:$('ed-room').value,sex:$('ed-sex').value,dob:$('ed-dob').value}),_m=rmCheck(_tp,_nr);if(_m){alert('⛔ '+_m);return}}
@@ -5546,7 +5545,7 @@ function parsePaste(txt){
     var w=nm.split(' '),sur=ar?'':(w.length>1?w[w.length-1]:w[0]).toUpperCase(),giv=ar?'':(w.length>1?w.slice(0,-1).join(' '):'').toUpperCase();
     var o={nm:nm,ar:ar,sur:sur,giv:giv,pno:pno,sex:pSex(gv(r,'sex')),dob:pDate(gv(r,'dob')),exp:pDate(gv(r,'exp')),bk:gv(r,'bk'),ph:gv(r,'ph'),rno:gv(r,'room'),err:''};
     if(!nm)o.err='من غير اسم';else if(!pno)o.err='من غير رقم جواز';
-    else if(S.people.some(function(x){return x.pno===pno}))o.err='الجواز متسجل قبل كده';
+    else if(S.people.some(function(x){return x.g===g0().id&&x.pno===pno}))o.err='الجواز متسجل في الرحلة دي';
     return o});
 }
 $('chk-paste').onclick=function(){$('paste-ta').value='';$('paste-tb').innerHTML='';$('paste-msg').textContent='';$('paste-go').disabled=true;PV=[];$('pastedlg').showModal()};
