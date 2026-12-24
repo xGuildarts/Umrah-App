@@ -1182,7 +1182,7 @@ window.alert=function(m){window.uiAlert(m)};
     <b>🟨 محدد: <span id="bn">0</span></b>
     <select id="bk-room" style="font-size:12px;padding:3px 5px"></select><button class="sec" id="bk-room-ok" style="font-size:12px;padding:3px 8px">تطبيق</button>
     <input id="bk-bk" list="bklist" placeholder="اسم حجز" style="width:90px;font-size:12px;padding:3px 5px"><button class="sec" id="bk-bk-ok" style="font-size:12px;padding:3px 8px">تطبيق</button><button class="sec" id="bk-req" title="حدد المطلوب سداده للمحددين: نسبة (30%) أو مبلغ (2000)" style="font-size:12px;padding:3px 8px">💰 المطلوب</button><button class="sec" id="bk-link" title="المحددين يتسكنوا في غرفة واحدة دايمًا" style="font-size:12px;padding:3px 8px">🔗 غرفة واحدة</button><button class="sec" id="bk-unlink" title="فك ربط الغرفة للمحددين" style="font-size:12px;padding:3px 8px">⛓️ فك</button><button class="sec" id="bk-newbk" title="اعمل حجز جديد بترقيم تلقائي وحط فيه المحددين" style="font-size:12px;padding:3px 8px">📒 حجز جديد للمحدد</button>
-    <button class="sec" id="bk-sup" style="font-size:12px;padding:3px 8px">👑 مشرف</button><button class="sec" id="bk-unsup" style="font-size:12px;padding:3px 8px">إلغاء مشرف</button><button class="sec" id="bk-asup" style="font-size:12px;padding:3px 8px">🎖️ مشرف مساعد</button><button class="sec" id="bk-unasup" style="font-size:12px;padding:3px 8px">إلغاء مساعد</button><button class="sec" id="bk-nobed" title="طفل/رضيع مش بياخد سرير" style="font-size:12px;padding:3px 8px">👶 بدون سرير</button><button class="sec" id="bk-unnobed" style="font-size:12px;padding:3px 8px">له سرير</button>
+    <button class="sec" id="bk-sup" style="font-size:12px;padding:3px 8px">👑 مشرف</button><button class="sec" id="bk-unsup" style="font-size:12px;padding:3px 8px">إلغاء مشرف</button><button class="sec" id="bk-asup" style="font-size:12px;padding:3px 8px">🎖️ مشرف مساعد</button><button class="sec" id="bk-unasup" style="font-size:12px;padding:3px 8px">إلغاء مساعد</button><button class="sec" id="bk-hv" style="font-size:12px;padding:3px 8px">🛂 معاه تأشيرة</button><button class="sec" id="bk-unhv" style="font-size:12px;padding:3px 8px">إلغاء تأشيرة</button><button class="sec" id="bk-nobed" title="طفل/رضيع مش بياخد سرير" style="font-size:12px;padding:3px 8px">👶 بدون سرير</button><button class="sec" id="bk-unnobed" style="font-size:12px;padding:3px 8px">له سرير</button>
     <select id="bk-grp" style="font-size:12px;padding:3px 5px"></select><button class="sec" id="bk-grp-ok" style="font-size:12px;padding:3px 8px">نقل</button>
     <button class="sec" id="bk-clr" style="font-size:12px;padding:3px 8px">✕ مسح التحديد</button>
   </div>
@@ -1320,6 +1320,7 @@ window.alert=function(m){window.uiAlert(m)};
   </div>
   <label style="font-size:13px;display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="ed-sup"> 👑 مشرف المجموعة (التكلفة = 0 ومفيش عليه فلوس)</label>
   <label style="font-size:13px;display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="ed-asup"> 🎖️ مشرف مساعد (بيظهر في الكشف)</label>
+  <label style="font-size:13px;display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="ed-hv"> 🛂 معاه تأشيرة (مش هيتبعت جوازه للوكيل، وبيظهر في الكشوفات)</label>
   <label style="font-size:13px;display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="ed-nobed"> 👶 طفل / رضيع بدون سرير (بيدخل الغرفة ومش بيتحسب في عدد السراير)</label>
   <div class="row" style="margin-top:6px;justify-content:space-between">
     <button class="sec" id="ed-mrz" style="font-size:12px;padding:4px 9px">↩ رجّع الاسم من الـ MRZ</button>
@@ -2635,7 +2636,7 @@ function openEdit(id){
   $('ed-ar').value=arGet(p)||arAuto(p).t;$('ed-sex').value=p.sex||'';$('ed-dob').value=p.dob||'';$('ed-exp').value=p.exp||'';
   $('ed-room').innerHTML='<option value="">—</option>'+ROOMS.map(function(r){return'<option value="'+r[0]+'"'+(p.room===r[0]?' selected':'')+'>'+r[1]+'</option>'}).join('');
   $('ed-disc').value=p.disc||'';$('ed-rno').value=p.rno||'';$('ed-bk').value=p.bk||'';$('ed-custom').value=p.custom===''||p.custom==null?'':p.custom;
-  $('ed-sup').checked=!!p.sup;$('ed-asup').checked=!!p.asup;$('ed-nobed').checked=!!p.nobed;$('ed-ph').value=(pcOf(grp()).ph||{})['p'+p.id]||'';$('ed-mrz').style.display=p.mrz?'':'none';
+  var _g=grp();$('ed-hv').checked=!!(_g.ops&&_g.ops.hv&&_g.ops.hv[p.id]);$('ed-sup').checked=!!p.sup;$('ed-asup').checked=!!p.asup;$('ed-nobed').checked=!!p.nobed;$('ed-ph').value=(pcOf(grp()).ph||{})['p'+p.id]||'';$('ed-mrz').style.display=p.mrz?'':'none';
   edMrz='';$('ed-scan').value='';$('ed-scanmsg').textContent='';
   $('editdlg').showModal();$('ed-scan').focus();
 }
@@ -6551,6 +6552,14 @@ $('ops-body').addEventListener('click',async function(e){var b=e.target.closest(
 window.opsRender=draw;
 var rd=window.render;window.render=function(){var r=rd.apply(this,arguments);try{badge();if(!document.querySelector('#ops-card').classList.contains('tab-hide')&&!$('ops-body').contains(document.activeElement))draw()}catch(e){console.error(e)}return r};
 try{draw()}catch(e){console.error(e)}
+})();
+</script>
+<script>
+(function(){
+function hv(g){g.ops=g.ops||{};g.ops.hv=g.ops.hv||{};return g.ops.hv}
+$('ed-save').addEventListener('click',function(){var g=grp(),id=edId;if(id==null)return;var h=hv(g);if($('ed-hv').checked)h[id]=1;else delete h[id];save();try{sbSaveGroup(g)}catch(e){}setTimeout(render,50)});
+function bulk(on){return async function(){var g=grp();await bulkApply(on?'معاه تأشيرة':'إلغاء معاه تأشيرة',function(p){if(on)hv(g)[p.id]=1;else delete hv(g)[p.id]},on?'تعليم {n} إنهم معاهم تأشيرة؟':null);save();try{await sbSaveGroup(g)}catch(e){}render()}}
+$('bk-hv').onclick=bulk(true);$('bk-unhv').onclick=bulk(false);
 })();
 </script>
 </body>
