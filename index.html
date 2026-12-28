@@ -1245,6 +1245,10 @@ window.alert=function(m){window.uiAlert(m)};
         📤 رفع شيت طيران
         <input type="file" id="airline-upload" accept=".xlsx" style="display:none">
       </label>
+      <label class="sec" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;font-size:inherit;font-weight:500" title="ارفع شيت الأسماء الإنجليزي وقارنه بأسماء الرحلة">
+        🔍 مراجعة شيت الأسماء
+        <input type="file" id="name-check" accept=".xlsx,.xls,.csv" style="display:none">
+      </label>
       <button class="sec" id="rml">🏨 كشف تسكين للفندق</button>
       <button class="sec" id="rmx" title="كشف التسكين بتنسيق الفندق (غرف مدموجة + إنجليزي وعربي) كملف Excel">📊 كشف تسكين Excel (للفندق)</button>
     </div>
@@ -6559,6 +6563,130 @@ function hv(g){g.ops=g.ops||{};g.ops.hv=g.ops.hv||{};return g.ops.hv}
 $('ed-save').addEventListener('click',function(){var g=grp(),id=edId;if(id==null)return;var h=hv(g);if($('ed-hv').checked)h[id]=1;else delete h[id];save();try{sbSaveGroup(g)}catch(e){}setTimeout(render,50)});
 function bulk(on){return async function(){var g=grp();await bulkApply(on?'معاه تأشيرة':'إلغاء معاه تأشيرة',function(p){if(on)hv(g)[p.id]=1;else delete hv(g)[p.id]},on?'تعليم {n} إنهم معاهم تأشيرة؟':null);save();try{await sbSaveGroup(g)}catch(e){}render()}}
 $('bk-hv').onclick=bulk(true);$('bk-unhv').onclick=bulk(false);
+})();
+</script>
+<script>
+/* ═══ مراجعة شيت الأسماء الإنجليزي على أسماء الرحلة — قراءة فقط، مفيش أي تعديل على البيانات ═══ */
+(function(){
+var TITLES=/^(MR|MRS|MS|MISS|MSTR|MASTER|CHD|INF|CHILD|INFANT|ADT)$/;
+function toks(s){return String(s==null?'':s).toUpperCase().replace(/[^A-Z]+/g,' ').split(' ').filter(function(t){return t&&!TITLES.test(t)})}
+function pad(n){return('0'+n).slice(-2)}
+function iso(v){
+  if(typeof v==='number'&&v>1000){var d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+  var s=String(v||'').trim(),m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+  if((m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/)))return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);
+  return s?'?'+s:'';
+}
+var H={sur:/^(last|last\s*name|surname|sur\s*name|family|family\s*name)$/i,giv:/^(first|first\s*name|given|given\s*names?)$/i,
+  sec:/^(father|father'?s?\s*name|second|sec(ond)?\.?\s*name|middle|middle\s*name)$/i,
+  third:/^(grand|grand\s*name|grand\s*father('?s)?(\s*name)?|third|third\s*name)$/i,fourth:/^(fourth|fourth\s*name|4th\s*name)$/i,
+  full:/^((full|passenger|pax|guest)\s*)?names?$/i,dob:/^(dob|d\.o\.b|date?a?\s*of\s*birth|birth\s*date)$/i,pno:/^passport(\s*(no\.?|number|#))?$/i};
+function parseRows(rows){
+  var hi=-1,m={};
+  for(var i=0;i<Math.min(rows.length,20)&&hi<0;i++){
+    var f={};rows[i].forEach(function(c,j){var t=String(c).trim();for(var k in H)if(f[k]===undefined&&H[k].test(t))f[k]=j});
+    if(f.full!==undefined||(f.sur!==undefined&&f.giv!==undefined)){hi=i;m=f}
+  }
+  if(hi<0)return null;
+  var out=[];
+  rows.slice(hi+1).forEach(function(r,i){
+    function g(k){return m[k]===undefined?'':r[m[k]]}
+    var sur,giv,raw;
+    if(m.sur!==undefined){sur=toks(g('sur'));giv=toks([g('giv'),g('sec'),g('third'),g('fourth')].join(' '));raw=[g('giv'),g('sec'),g('third'),g('fourth'),g('sur')].join(' ').trim()}
+    else{raw=String(g('full')).trim();
+      if(raw.indexOf('/')>-1){var p=raw.split('/');sur=toks(p[0]);giv=toks(p.slice(1).join(' '))}
+      else{var t=toks(raw);sur=t.length>1?t.slice(-1):t;giv=t.length>1?t.slice(0,-1):[]}}
+    if(!sur.length&&!giv.length){if(/[\u0600-\u06FF]/.test(raw))out.push({row:hi+2+i,bad:raw});return}
+    out.push({row:hi+2+i,sur:sur,giv:giv,dob:iso(g('dob')),pno:String(g('pno')).toUpperCase().replace(/[^A-Z0-9]/g,'')});
+  });
+  return{list:out,hasDob:m.dob!==undefined,hasPno:m.pno!==undefined};
+}
+function lev(a,b){var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;
+  for(i=1;i<=a.length;i++){var d=p[0];p[0]=i;for(j=1;j<=b.length;j++){var t=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a[i-1]===b[j-1]?0:1));d=t}}
+  return p[b.length]}
+function sim(a,b){return 1-lev(a,b)/Math.max(a.length,b.length,1)}
+function score(s,p){
+  var a=s.giv.concat(s.sur),b=p.giv.concat(p.sur);
+  var x=Math.max(sim(a.join(''),b.join('')),sim(a.slice().sort().join(''),b.slice().sort().join('')));
+  if(s.pno&&p.pno&&s.pno===p.pno)x+=2;
+  if(s.dob&&s.dob===p.dob)x+=.15;
+  return x;
+}
+function judge(s,p){
+  var err=[],warn=[],sg=s.giv.join(' '),pg=p.giv.join(' '),ss=s.sur.join(' '),ps=p.sur.join(' ');
+  if(sg!==pg||ss!==ps){
+    var a=s.giv.concat(s.sur),b=p.giv.concat(p.sur);
+    if(a.join('')===b.join(''))warn.push('نفس الحروف بس المسافات أو تقسيم اسم العيلة مختلف');
+    else if(a.slice().sort().join(' ')===b.slice().sort().join(' '))err.push('ترتيب الأسماء متلخبط');
+    else if(ss===ps&&p.giv.length>s.giv.length&&p.giv.slice(0,s.giv.length).join(' ')===sg)warn.push('الشيت ناقص منه: '+p.giv.slice(s.giv.length).join(' '));
+    else err.push('الاسم مكتوب مختلف');
+  }
+  if(s.dob&&p.dob&&s.dob!==p.dob)err.push('تاريخ الميلاد مختلف (الشيت: '+s.dob.replace('?','')+' / السيستم: '+p.dob+')');
+  else if(s.dob&&!p.dob)warn.push('الميلاد مش متسجل في السيستم');
+  else if(!s.dob&&p.dob&&s.wantDob)warn.push('الميلاد فاضي في الشيت');
+  if(s.pno&&p.pno&&s.pno!==p.pno)err.push('رقم الجواز مختلف');
+  return{err:err,warn:warn};
+}
+function compare(sheet,people){
+  var sys=people.map(function(x){return{sur:toks(x.sur),giv:toks(x.giv),dob:x.dob||'',pno:String(x.pno||'').toUpperCase().replace(/[^A-Z0-9]/g,''),o:x}});
+  var rows=sheet.list.filter(function(s){return!s.bad}),pairs=[],us={},up={},res=[];
+  rows.forEach(function(s,i){s.wantDob=sheet.hasDob;sys.forEach(function(p,j){var v=score(s,p);if(v>=.7)pairs.push([v,i,j])})});
+  pairs.sort(function(a,b){return b[0]-a[0]});
+  pairs.forEach(function(q){var i=q[1],j=q[2];if(us[i]||up[j])return;us[i]=up[j]=1;var v=judge(rows[i],sys[j]);
+    res.push({t:v.err.length?'err':v.warn.length?'warn':'ok',s:rows[i],p:sys[j],why:v.err.concat(v.warn)})});
+  rows.forEach(function(s,i){if(us[i])return;
+    var dup=res.some(function(r){return r.s&&r.s.giv.join(' ')===s.giv.join(' ')&&r.s.sur.join(' ')===s.sur.join(' ')});
+    res.push({t:'err',s:s,why:[dup?'الاسم متكرر في الشيت':'موجود في الشيت ومش موجود في الرحلة']})});
+  sys.forEach(function(p,j){if(!up[j])res.push({t:'err',p:p,why:[p.sur.length||p.giv.length?'موجود في الرحلة وناقص من الشيت':'مالوش اسم إنجليزي في السيستم']})});
+  sheet.list.forEach(function(s){if(s.bad)res.push({t:'err',bad:s,why:['اسم عربي — محتاج يتكتب إنجليزي']})});
+  return res;
+}
+if(typeof module!=='undefined'){module.exports={parseRows:parseRows,compare:compare};return}
+
+/* ═══ الواجهة ═══ */
+var lib,report='';
+function needX(){if(window.XLSX)return Promise.resolve();
+  return lib||(lib=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload=ok;s.onerror=function(){lib=null;s.remove();no(new Error('مكتبة قراءة Excel متحملتش — اتأكد من النت'))};document.head.appendChild(s)}))}
+var dlg=document.createElement('dialog');
+dlg.style.cssText='width:min(900px,95vw);max-height:90vh;overflow:auto;padding:14px;border:1px solid #999;border-radius:10px;background:#fff;color:#111';
+dlg.dir='rtl';document.body.appendChild(dlg);
+function full(x){return x?x.giv.join(' ')+' / '+x.sur.join(' '):'—'}
+function mark(a,b){var B=b.split(/[ \/]+/);return a.split(' ').map(function(w){return w==='/'||w==='—'||B.indexOf(w)>-1?esc(w):'<b style="color:#b91c1c;text-decoration:underline">'+esc(w)+'</b>'}).join(' ')}
+function show(res,sheet,title){
+  var n={ok:0,warn:0,err:0},ord={err:0,warn:1,ok:2},clean;
+  res.forEach(function(r){n[r.t]++});res.sort(function(a,b){return ord[a.t]-ord[b.t]});
+  clean=res.length&&!n.err&&!n.warn;
+  var bg={err:'#fee2e2',warn:'#fef3c7',ok:'#dcfce7'},ic={err:'❌',warn:'⚠️',ok:'✅'};
+  report=title+'\n'+res.filter(function(r){return r.t!=='ok'}).map(function(r){
+    return ic[r.t]+' '+(r.s?'صف '+r.s.row+': '+full(r.s):r.bad?'صف '+r.bad.row+': '+r.bad.bad:'')+(r.p?' | السيستم: '+full(r.p):'')+' — '+r.why.join('، ')}).join('\n');
+  dlg.innerHTML='<h3 style="margin:0 0 6px">'+esc(title)+'</h3>'
+   +'<div style="padding:10px;border-radius:8px;font-weight:700;background:'+bg[n.err?'err':n.warn?'warn':'ok']+'">'
+   +(clean?'✅ كله مطابق — '+n.ok+' اسم':'✅ مطابق '+n.ok+' &nbsp; ⚠️ راجع '+n.warn+' &nbsp; ❌ غلط '+n.err)+'</div>'
+   +(sheet.hasDob?'':'<p>ملحوظة: الشيت مفيهوش عمود تاريخ ميلاد، فالميلاد متراجعش.</p>')
+   +'<table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:13px"><tr><th></th><th>صف</th><th>الاسم في الشيت</th><th>الاسم في السيستم</th><th>الملاحظة</th></tr>'
+   +res.map(function(r){var a=r.bad?r.bad.bad:full(r.s),b=full(r.p);return'<tr style="background:'+bg[r.t]+';border-bottom:2px solid #fff"><td>'+ic[r.t]+'</td><td>'+((r.s||r.bad||{}).row||'—')
+     +'</td><td dir="ltr">'+(r.p&&r.s?mark(a,b):esc(a))+'</td><td dir="ltr">'+(r.p&&r.s?mark(b,a):esc(b))+'</td><td>'+esc(r.why.join('، '))+'</td></tr>'}).join('')
+   +'</table>'+(clean?'':'<button id="nc-copy" class="sec">📋 نسخ الأخطاء</button> ')+'<button id="nc-x" class="sec">إغلاق</button>';
+  dlg.querySelector('#nc-x').onclick=function(){dlg.close()};
+  var c=dlg.querySelector('#nc-copy');if(c)c.onclick=function(){navigator.clipboard.writeText(report).then(function(){c.textContent='✓ اتنسخ'},function(){c.textContent='النسخ منفعش'})};
+  if(!dlg.open)dlg.showModal();
+}
+var inp=document.getElementById('name-check');
+if(inp)inp.onchange=async function(){
+  var f=inp.files[0];inp.value='';if(!f)return;
+  try{
+    await needX();
+    var wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'}),sheet=null,used='';
+    wb.SheetNames.some(function(n){var p=parseRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:'',raw:true,range:0}));
+      if(p&&p.list.length){sheet=p;used=n;return true}return false});
+    if(!sheet){alert('معرفتش أقرأ أسماء من الملف.\nلازم يكون فيه عنوان أعمدة: First و Last (ومعاهم Father و Grand لو موجودين) أو عمود Name.');return}
+    var g=grp(),ppl=list();
+    if(!ppl.length){alert('الرحلة المفتوحة فاضية.');return}
+    show(compare(sheet,ppl),sheet,'مراجعة "'+f.name+'" (ورقة '+used+') على رحلة: '+g.name+' — الشيت '+sheet.list.length+' / الرحلة '+ppl.length);
+  }catch(e){console.error(e);alert('مشكلة في قراءة الملف: '+e.message)}
+};
 })();
 </script>
 </body>
