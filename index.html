@@ -6581,7 +6581,7 @@ function iso(v){
 var H={sur:/^(last|last\s*name|surname|sur\s*name|family|family\s*name)$/i,giv:/^(first|first\s*name|given|given\s*names?)$/i,
   sec:/^(father|father'?s?\s*name|second|sec(ond)?\.?\s*name|middle|middle\s*name)$/i,
   third:/^(grand|grand\s*name|grand\s*father('?s)?(\s*name)?|third|third\s*name)$/i,fourth:/^(fourth|fourth\s*name|4th\s*name)$/i,
-  full:/^((full|passenger|pax|guest)\s*)?names?$/i,dob:/^(dob|d\.o\.b|date?a?\s*of\s*birth|birth\s*date)$/i,pno:/^passport(\s*(no\.?|number|#))?$/i};
+  full:/^((full|passenger|pax|guest)\s*)?names?$/i,dob:/^(dob|d\.o\.b|date?a?\s*of\s*birth|birth\s*date)$/i,exp:/^(date\s*of\s*expiry|expiry(\s*date)?|passport\s*expiry(\s*date)?|exp\.?\s*date)$/i,pno:/^passport(\s*(no\.?|number|#))?$/i};
 function parseRows(rows){
   var hi=-1,m={};
   for(var i=0;i<Math.min(rows.length,20)&&hi<0;i++){
@@ -6598,9 +6598,9 @@ function parseRows(rows){
       if(raw.indexOf('/')>-1){var p=raw.split('/');sur=toks(p[0]);giv=toks(p.slice(1).join(' '))}
       else{var t=toks(raw);sur=t.length>1?t.slice(-1):t;giv=t.length>1?t.slice(0,-1):[]}}
     if(!sur.length&&!giv.length){if(/[\u0600-\u06FF]/.test(raw))out.push({row:hi+2+i,bad:raw});return}
-    out.push({row:hi+2+i,two:m.sec!==undefined&&m.third===undefined,sur:sur,giv:giv,dob:iso(g('dob')),pno:String(g('pno')).toUpperCase().replace(/[^A-Z0-9]/g,'')});
+    out.push({row:hi+2+i,two:m.sec!==undefined&&m.third===undefined,sur:sur,giv:giv,dob:iso(g('dob')),exp:iso(g('exp')),pno:String(g('pno')).toUpperCase().replace(/[^A-Z0-9]/g,'')});
   });
-  return{list:out,hasDob:m.dob!==undefined,hasPno:m.pno!==undefined};
+  return{list:out,hasDob:m.dob!==undefined,hasPno:m.pno!==undefined,hasExp:m.exp!==undefined};
 }
 function lev(a,b){var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;
   for(i=1;i<=a.length;i++){var d=p[0];p[0]=i;for(j=1;j<=b.length;j++){var t=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a[i-1]===b[j-1]?0:1));d=t}}
@@ -6627,12 +6627,17 @@ function judge(s,p){
   else if(s.dob&&!p.dob)warn.push('الميلاد مش متسجل في السيستم');
   else if(!s.dob&&p.dob&&s.wantDob)warn.push('الميلاد فاضي في الشيت');
   if(s.pno&&p.pno&&s.pno!==p.pno)err.push('رقم الجواز مختلف');
+  if(s.exp&&p.exp&&s.exp!==p.exp)err.push('تاريخ انتهاء الجواز مختلف (الشيت: '+s.exp.replace('?','')+' / السيستم: '+p.exp+')');
+  else if(s.exp&&!p.exp)warn.push('انتهاء الجواز مش متسجل في السيستم');
+  else if(!s.exp&&p.exp&&s.wantExp)warn.push('انتهاء الجواز فاضي في الشيت');
+  if(s.pno&&!p.pno)warn.push('رقم الجواز مش متسجل في السيستم');
+  else if(!s.pno&&p.pno&&s.wantPno)warn.push('رقم الجواز فاضي في الشيت');
   return{err:err,warn:warn};
 }
 function compare(sheet,people){
-  var sys=people.map(function(x){return{sur:toks(x.sur),giv:toks(x.giv),dob:x.dob||'',pno:String(x.pno||'').toUpperCase().replace(/[^A-Z0-9]/g,''),o:x}});
+  var sys=people.map(function(x){return{sur:toks(x.sur),giv:toks(x.giv),dob:x.dob||'',exp:x.exp||'',pno:String(x.pno||'').toUpperCase().replace(/[^A-Z0-9]/g,''),o:x}});
   var rows=sheet.list.filter(function(s){return!s.bad}),pairs=[],us={},up={},res=[];
-  rows.forEach(function(s,i){s.wantDob=sheet.hasDob;sys.forEach(function(p,j){var v=score(s,p);if(v>=.7)pairs.push([v,i,j])})});
+  rows.forEach(function(s,i){s.wantDob=sheet.hasDob;s.wantExp=sheet.hasExp;s.wantPno=sheet.hasPno;sys.forEach(function(p,j){var v=score(s,p);if(v>=.7)pairs.push([v,i,j])})});
   pairs.sort(function(a,b){return b[0]-a[0]});
   pairs.forEach(function(q){var i=q[1],j=q[2];if(us[i]||up[j])return;us[i]=up[j]=1;var v=judge(rows[i],sys[j]);
     res.push({t:v.err.length?'err':v.warn.length?'warn':'ok',s:rows[i],p:sys[j],why:v.err.concat(v.warn)})});
@@ -6666,7 +6671,7 @@ function show(res,sheet,title){
   dlg.innerHTML='<h3 style="margin:0 0 6px">'+esc(title)+'</h3>'
    +'<div style="padding:10px;border-radius:8px;font-weight:700;background:'+bg[n.err?'err':n.warn?'warn':'ok']+'">'
    +(clean?'✅ كله مطابق — '+n.ok+' اسم':'✅ مطابق '+n.ok+' &nbsp; ⚠️ راجع '+n.warn+' &nbsp; ❌ غلط '+n.err)+'</div>'
-   +(sheet.hasDob?'':'<p>ملحوظة: الشيت مفيهوش عمود تاريخ ميلاد، فالميلاد متراجعش.</p>')
+   +[[sheet.hasDob,'تاريخ الميلاد'],[sheet.hasPno,'رقم الجواز'],[sheet.hasExp,'انتهاء الجواز']].map(function(c){return c[0]?'':'<p>ملحوظة: الشيت مفيهوش عمود '+c[1]+'، فمتراجعش.</p>'}).join('')
    +'<table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:13px"><tr><th></th><th>صف</th><th>الاسم في الشيت</th><th>الاسم في السيستم</th><th>الملاحظة</th></tr>'
    +res.map(function(r){var a=r.bad?r.bad.bad:full(r.s),b=full(r.p);return'<tr style="background:'+bg[r.t]+';border-bottom:2px solid #fff"><td>'+ic[r.t]+'</td><td>'+((r.s||r.bad||{}).row||'—')
      +'</td><td dir="ltr">'+(r.p&&r.s?mark(a,b):esc(a))+'</td><td dir="ltr">'+(r.p&&r.s?mark(b,a):esc(b))+'</td><td>'+esc(r.why.join('، '))+'</td></tr>'}).join('')
