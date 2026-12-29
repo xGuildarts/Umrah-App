@@ -6639,7 +6639,7 @@ function compare(sheet,people){
   rows.forEach(function(s,i){if(us[i])return;
     var dup=res.some(function(r){return r.s&&r.s.giv.join(' ')===s.giv.join(' ')&&r.s.sur.join(' ')===s.sur.join(' ')});
     res.push({t:'err',s:s,why:[dup?'الاسم متكرر في الشيت':'موجود في الشيت ومش موجود في الرحلة']})});
-  sys.forEach(function(p,j){if(!up[j])res.push({t:'err',p:p,why:[p.sur.length||p.giv.length?'موجود في الرحلة وناقص من الشيت':'مالوش اسم إنجليزي في السيستم']})});
+  sys.forEach(function(p,j){if(!up[j])res.push({t:'miss',p:p,why:[p.sur.length||p.giv.length?'موجود في الرحلة وناقص من الشيت':'مالوش اسم إنجليزي في السيستم']})});
   sheet.list.forEach(function(s){if(s.bad)res.push({t:'err',bad:s,why:['اسم عربي — محتاج يتكتب إنجليزي']})});
   return res;
 }
@@ -6656,6 +6656,7 @@ dlg.dir='rtl';document.body.appendChild(dlg);
 function full(x){return x?x.giv.join(' ')+' / '+x.sur.join(' '):'—'}
 function mark(a,b){var B=b.split(/[ \/]+/);return a.split(' ').map(function(w){return w==='/'||w==='—'||B.indexOf(w)>-1?esc(w):'<b style="color:#b91c1c;text-decoration:underline">'+esc(w)+'</b>'}).join(' ')}
 function show(res,sheet,title){
+  var miss=res.filter(function(r){return r.t==='miss'});res=res.filter(function(r){return r.t!=='miss'});
   var n={ok:0,warn:0,err:0},ord={err:0,warn:1,ok:2},clean;
   res.forEach(function(r){n[r.t]++});res.sort(function(a,b){return ord[a.t]-ord[b.t]});
   clean=res.length&&!n.err&&!n.warn;
@@ -6669,7 +6670,7 @@ function show(res,sheet,title){
    +'<table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:13px"><tr><th></th><th>صف</th><th>الاسم في الشيت</th><th>الاسم في السيستم</th><th>الملاحظة</th></tr>'
    +res.map(function(r){var a=r.bad?r.bad.bad:full(r.s),b=full(r.p);return'<tr style="background:'+bg[r.t]+';border-bottom:2px solid #fff"><td>'+ic[r.t]+'</td><td>'+((r.s||r.bad||{}).row||'—')
      +'</td><td dir="ltr">'+(r.p&&r.s?mark(a,b):esc(a))+'</td><td dir="ltr">'+(r.p&&r.s?mark(b,a):esc(b))+'</td><td>'+esc(r.why.join('، '))+'</td></tr>'}).join('')
-   +'</table>'+(clean?'':'<button id="nc-copy" class="sec">📋 نسخ الأخطاء</button> ')+'<button id="nc-x" class="sec">إغلاق</button>';
+   +'</table>'+(miss.length?'<details style="margin:8px 0"><summary>ℹ️ ركاب في الرحلة مش موجودين في الشيت: '+miss.length+' (للعلم بس)</summary><div dir="ltr">'+miss.map(function(r){return esc(full(r.p))}).join('<br>')+'</div></details>':'')+(clean?'':'<button id="nc-copy" class="sec">📋 نسخ الأخطاء</button> ')+'<button id="nc-x" class="sec">إغلاق</button>';
   dlg.querySelector('#nc-x').onclick=function(){dlg.close()};
   var c=dlg.querySelector('#nc-copy');if(c)c.onclick=function(){navigator.clipboard.writeText(report).then(function(){c.textContent='✓ اتنسخ'},function(){c.textContent='النسخ منفعش'})};
   if(!dlg.open)dlg.showModal();
@@ -6691,4 +6692,4 @@ if(inp)inp.onchange=async function(){
 })();
 </script>
 </body>
-</html>ر
+</html>
