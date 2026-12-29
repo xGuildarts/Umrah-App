@@ -6598,7 +6598,7 @@ function parseRows(rows){
       if(raw.indexOf('/')>-1){var p=raw.split('/');sur=toks(p[0]);giv=toks(p.slice(1).join(' '))}
       else{var t=toks(raw);sur=t.length>1?t.slice(-1):t;giv=t.length>1?t.slice(0,-1):[]}}
     if(!sur.length&&!giv.length){if(/[\u0600-\u06FF]/.test(raw))out.push({row:hi+2+i,bad:raw});return}
-    out.push({row:hi+2+i,sur:sur,giv:giv,dob:iso(g('dob')),pno:String(g('pno')).toUpperCase().replace(/[^A-Z0-9]/g,'')});
+    out.push({row:hi+2+i,two:m.sec!==undefined&&m.third===undefined,sur:sur,giv:giv,dob:iso(g('dob')),pno:String(g('pno')).toUpperCase().replace(/[^A-Z0-9]/g,'')});
   });
   return{list:out,hasDob:m.dob!==undefined,hasPno:m.pno!==undefined};
 }
@@ -6619,6 +6619,7 @@ function judge(s,p){
     var a=s.giv.concat(s.sur),b=p.giv.concat(p.sur);
     if(a.join('')===b.join(''))warn.push('نفس الحروف بس المسافات أو تقسيم اسم العيلة مختلف');
     else if(a.slice().sort().join(' ')===b.slice().sort().join(' '))err.push('ترتيب الأسماء متلخبط');
+    else if(s.two&&s.giv.length>=2&&ss===ps&&p.giv.slice(0,s.giv.length).join(' ')===sg){/* فورمة First + Second بس: باقي الاسم مش مطلوب */}
     else if(ss===ps&&p.giv.length>s.giv.length&&p.giv.slice(0,s.giv.length).join(' ')===sg)warn.push('الشيت ناقص منه: '+p.giv.slice(s.giv.length).join(' '));
     else err.push('الاسم مكتوب مختلف');
   }
@@ -6690,4 +6691,4 @@ if(inp)inp.onchange=async function(){
 })();
 </script>
 </body>
-</html>
+</html>ر
