@@ -6854,14 +6854,17 @@ document.getElementById('ph-print').onclick=function(){
   l.sort(function(a,b){return rank(bOf(a))-rank(bOf(b))||bOf(a).localeCompare(bOf(b))||byR(a,b)});
   var fam={},groups=[];
   l.forEach(function(p){var n=current(p,g),k=bOf(p)+'|'+(n?waNum(n):'x'+p.id);if(!n)miss++;if(!fam[k])groups.push(fam[k]=[]);fam[k].push(p)});
-  var i=0,no=0,cols=[['#1d4ed8','#dbeafe'],['#047857','#d1fae5'],['#b45309','#fef3c7'],['#7e22ce','#f3e8ff']];
-  var lastB=null,body=groups.map(function(a){
-    var b=bOf(a[0]),sec='';if(b!==lastB){lastB=b;sec='<tr style="background:#000"><td colspan="6" style="color:#fff;font-weight:800;font-size:20px">📍 '+esc(b)+' — '+l.filter(function(x){return bOf(x)===b}).length+' فرد</td></tr>'}
-    var n=current(a[0],g),c=null,h='';
-    if(a.length>1){c=cols[no%4];no++;h='<tr style="background:'+c[0]+'"><td colspan="6" style="color:#fff;font-weight:800;font-size:17px">مجموعة '+no+' — '+a.length+' أفراد — <bdi>'+esc(n)+'</bdi></td></tr>'}
-    return'<tbody style="break-inside:avoid">'+sec+h+a.map(function(p){var m=current(p,g);return'<tr style="background:'+(c?c[1]:m?'#fff':'#fee2e2')+'"><td>'+(++i)+'</td><td style="font-size:17px;font-weight:700">'+esc(arText(p))+'</td><td dir="ltr" style="font-size:18px;font-weight:800">'+esc(m||'ناقص')+'</td><td style="font-size:17px">'+esc(p.rno||'—')+'</td><td>'+esc(p.bk||'')+'</td><td style="font-size:16px;font-weight:700">'+esc(bOf(p))+'</td></tr>'}).join('')+'</tbody>';
+  var i=0,lastB=null,body=groups.map(function(a){
+    var b=bOf(a[0]),n=current(a[0],g),sec='';
+    if(b!==lastB){lastB=b;sec='<tr class="sec"><td colspan="4">'+esc(b)+' ('+l.filter(function(x){return bOf(x)===b}).length+' فرد)</td></tr>'}
+    return'<tbody>'+sec+a.map(function(p,j){return'<tr><td class="c">'+(++i)+'</td><td>'+esc(arText(p))+'</td>'
+      +(j===0?'<td class="tel" rowspan="'+a.length+'" dir="ltr">'+esc(n||'—')+'</td>':'')+'<td class="c">'+esc(b)+'</td></tr>'}).join('')+'</tbody>';
   }).join('');
-  $('pa').innerHTML='<div dir="rtl" style="direction:rtl;text-align:right;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact"><h2>كشف الأرقام — '+esc(g.name)+'</h2><p style="font-size:17px"><b>الأفراد: '+l.length+' · المجموعات: '+no+' · من غير رقم: '+miss+'</b></p><table style="width:100%"><thead><tr><th>#</th><th>الاسم</th><th>الموبايل</th><th>الغرفة</th><th>الحجز</th><th>المقر</th></tr></thead>'+body+'</table></div>';
+  var css='<style>#pa .phl{direction:rtl;text-align:right;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+   +'#pa .phl table{width:100%;border-collapse:collapse}#pa .phl th,#pa .phl td{border:1px solid #9aa3b2!important;background:#fff!important;color:#111!important;padding:4px 8px!important;font-size:14.5px!important;font-weight:600}'
+   +'#pa .phl th{background:#1f2a44!important;color:#fff!important}#pa .phl tbody{border:2.5px solid #1f2a44;break-inside:avoid}'
+   +'#pa .phl .sec td{background:#e5e7eb!important;font-size:16px!important;font-weight:800}#pa .phl .c{text-align:center}#pa .phl .tel{text-align:center;vertical-align:middle;font-size:16px!important;font-weight:800}</style>';
+  $('pa').innerHTML=css+'<div class="phl" dir="rtl"><h2>كشف الأرقام — '+esc(g.name)+'</h2><p><b>الأفراد: '+l.length+(miss?' · من غير رقم: '+miss:'')+'</b></p><table><thead><tr><th style="width:7%">#</th><th>اسم العميل</th><th style="width:24%">رقم العميل</th><th style="width:14%">المكان</th></tr></thead>'+body+'</table></div>';
   doPrint();
 };
 })();
