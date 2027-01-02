@@ -6864,13 +6864,13 @@ document.getElementById('ph-print').onclick=function(){
     var b=bOf(a[0]),n=current(a[0],g),sec='';
     if(b!==lastB){lastB=b;solo=false;sec='<tr class="sec"><td colspan="4">'+esc(b)+' ('+l.filter(function(x){return bOf(x)===b}).length+' فرد)</td></tr>'}
     if(a.length===1&&!solo){solo=true;sec+='<tr class="sub"><td colspan="4">أفراد (كل واحد برقمه)</td></tr>'}
-    return'<tbody>'+sec+a.map(function(p,j){return'<tr><td class="c">'+(++i)+'</td><td>'+esc(arText(p))+'</td>'
-      +(j===0?'<td class="tel" rowspan="'+a.length+'" dir="ltr">'+esc(n||'—')+'</td>':'')+'<td class="c">'+esc(b)+'</td></tr>'}).join('')+'</tbody>';
+    return'<tbody class="'+(a.length===1?'solo':'grp')+'">'+sec+a.map(function(p,j){return'<tr><td class="c">'+(++i)+'</td><td>'+esc(arText(p))+'</td>'
+      +(j===0?'<td class="tel" rowspan="'+a.length+'" dir="ltr">'+esc(n||'—')+'</td>':'')+(j===0?'<td class="c" rowspan="'+a.length+'">'+esc(b)+'</td>':'')+'</tr>'}).join('')+'</tbody>';
   }).join('');
   var css='<style>#pa .phl{direction:rtl;text-align:right;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
    +'#pa .phl table{width:100%;border-collapse:collapse}#pa .phl th,#pa .phl td{border:1px solid #9aa3b2!important;background:#fff!important;color:#111!important;padding:4px 8px!important;font-size:14.5px!important;font-weight:600}'
    +'#pa .phl th{background:#1f2a44!important;color:#fff!important}#pa .phl tbody{border:2.5px solid #1f2a44;break-inside:avoid}'
-   +'#pa .phl .sec td{background:#e5e7eb!important;font-size:16px!important;font-weight:800}#pa .phl .sub td{font-size:13px!important;font-weight:800;border-top:2.5px solid #1f2a44!important}#pa .phl .c{text-align:center}#pa .phl .tel{text-align:center;vertical-align:middle;font-size:16px!important;font-weight:800}</style>';
+   +'#pa .phl .sec td{background:#e5e7eb!important;font-size:16px!important;font-weight:800}#pa .phl .sub td{font-size:13px!important;font-weight:800;border-top:2.5px solid #1f2a44!important}#pa .phl .c{text-align:center}#pa .phl .tel{text-align:center;vertical-align:middle;font-size:16px!important;font-weight:800}#pa .phl tbody.solo{border:none}#pa .phl tbody.solo td{border:1px solid #c7ccd6!important}#pa .phl tbody.solo .sub td{border-top:1px solid #9aa3b2!important;background:#f3f4f6!important;font-size:13px!important}</style>';
   $('pa').innerHTML=css+'<div class="phl" dir="rtl"><h2>كشف الأرقام — '+esc(g.name)+'</h2><p><b>الأفراد: '+l.length+(miss?' · من غير رقم: '+miss:'')+'</b></p><table><thead><tr><th style="width:7%">#</th><th>اسم العميل</th><th style="width:24%">رقم العميل</th><th style="width:14%">المكان</th></tr></thead>'+body+'</table></div>';
   doPrint();
 };
