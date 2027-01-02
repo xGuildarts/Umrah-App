@@ -749,6 +749,16 @@ window.alert=function(m){window.uiAlert(m)};
 </script>
 
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#12284a"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon-192.png">
+<style>
+.hd-th{grid-column:1/-1;width:100%;font-size:17px;font-weight:800;border-inline-start:5px solid var(--acc);padding:2px 10px;margin-top:6px}
+#hd-rooms .hd-room{font-size:14.5px}
+#pa .bxs{direction:rtl;text-align:right;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#pa .bx-t{font-size:15px;border-right:5px solid #3b55d9;padding-right:8px;margin:12px 0 6px;break-after:avoid}
+#pa .bx-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:stretch}
+#pa .bx{border:1.5px solid #8ea0c4;border-radius:8px;padding:6px 8px;break-inside:avoid}
+#pa .bx-h{display:flex;justify-content:space-between;font-weight:800;font-size:14px;border-bottom:1.5px dashed #8ea0c4;padding-bottom:3px}
+#pa .bx ol{margin:5px 0 0;padding-right:20px;font-size:13px;font-weight:600;line-height:1.75}
+</style>
 </head>
 <body>
 <div id="save-warn" role="alert">⚠️ <span>الحفظ على الجهاز فشل (مساحة المتصفح؟) — البيانات المعدّلة دلوقتي ممكن تضيع لو قفلت الصفحة.</span><button id="sw-bk">💾 نزّل Backup دلوقتي</button></div>
@@ -1394,6 +1404,7 @@ window.alert=function(m){window.uiAlert(m)};
     <select id="hd-pl" title="لغة الأسماء في الكشف"><option value="both">كشف: عربي + English</option><option value="ar">كشف: عربي فقط</option><option value="en">كشف: English فقط</option></select>
     <button id="hd-print">🖨️ طباعة كشف التسكين</button>
     <input id="hd-hmk" placeholder="🕋 فندق مكة" style="width:130px;font-size:13px" title="يظهر في ورقة الطباعة"><input id="hd-hmd" placeholder="🕌 فندق المدينة" style="width:130px;font-size:13px" title="يظهر في ورقة الطباعة">
+    <button id="hd-printbox" title="كل غرفة في مربع، مقسمة حسب نوع التسكين">🟦 كشف مربعات</button>
     <button id="hd-printar" title="كشف عربي فقط: الغرف + الأسماء + نوع التسكين + العمر">🖨️ كشف عربي (غرف + عمر)</button>
   </div>
   <div class="hd-hint"><b>🔗 غرفة واحدة</b> (زوج/زوجة، أخ/أخ، أم/بنت…): بيتسكنوا مع بعض دايمًا — بتتعمل من الجدول الرئيسي وقت الحجز، أو من هنا بتحديد الأسماء ثم 🔗 ربط. &nbsp; <b>📒 نفس الحجز</b>: مجرد ملف واحد، من غير إجبار على غرفة واحدة — لما تحدد فرد بتتعلّم باقي حجزه بإطار منقّط. &nbsp; اسحب أي فرد وهيجيب معاه المربوطين بيه — <b>Shift + سحب</b> يسحبه لوحده.</div>
@@ -3585,8 +3596,8 @@ function hdAwaitHTML(ppl,lm){
   $('hd-await-list').innerHTML=h;
 }
 function hdRoomsHTML(d,lm){
-  var h='';
-  d.rooms.forEach(function(r){
+  var h='',last=null,shown=hdByType(d.rooms);
+  shown.forEach(function(r){
     var t=r.type||'';
     if(HD.type!=='all'&&t!==HD.type)return;
     var I=hdRoomInfo(r);
@@ -3597,6 +3608,7 @@ function hdRoomsHTML(d,lm){
     var free=I.cap>I.n?I.cap-I.n:0,slots='';
     for(var i=0;i<free;i++)slots+='<div class="hd-slot">سرير فاضي — اسحب هنا</div>';
     if(!I.cap&&!I.mem.length)slots='<div class="hd-slot">اختار نوع الغرفة واسحب هنا</div>';
+    if(t!==last){last=t;h+='<div class="hd-th">'+esc(roomLbl(t)||'بدون نوع')+' ('+shown.filter(function(x){return(x.type||'')===t}).length+' غرفة)</div>'}
     h+='<div class="hd-room '+I.cls+'" data-room="'+esc(r.no)+'">'
       +'<div class="hd-rh"><button class="hd-rn" data-renroom="'+esc(r.no)+'" title="تعديل رقم الغرفة">🚪 '+esc(r.no)+'</button><button class="hd-nmb'+(r.nm?' has':'')+'" data-nmroom="'+esc(r.no)+'" title="اسم الغرفة (اختياري) — مثلاً: عائلة أحمد">'+(r.nm?esc(r.nm):'🏷️ اسم')+'</button>'
       +'<select data-rtype="'+esc(r.no)+'"><option value="">— نوع —</option>'+ROOMS.map(function(x){return'<option value="'+x[0]+'"'+(t===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'
@@ -4000,6 +4012,29 @@ function hdPrintAr(){
   doPrint();
 }
 $('hd-printar').onclick=hdPrintAr;
+
+/* ── ترتيب الغرف حسب النوع ثم رقم الغرفة (من غير تغيير البيانات) ── */
+function hdByType(a){var o=ROOMS.map(function(x){return x[0]}),w=function(r){var i=o.indexOf(r.type);return i<0?99:i};
+  return a.slice().sort(function(x,y){return w(x)-w(y)||String(x.no).localeCompare(String(y.no),undefined,{numeric:true})})}
+/* ── كشف التسكين مربعات ── */
+function hdPrintBox(){
+  var g=grp(),d=hdClean();arEnsureAll(hdPeople());
+  var rooms=hdByType(d.rooms).filter(function(r){return hdMem(r.no).length});
+  var li=function(p){var a=ageAt(p.dob,g.date);return'<li>'+esc(arText(p))+(a===null?'':' <small>('+(a<1?'رضيع':a)+')</small>')+(noBed(p,g)?' <small>— بدون سرير</small>':'')+'</li>'};
+  var card=function(title,right,mem){return'<div class="bx"><div class="bx-h"><span>'+title+'</span><span>'+right+'</span></div><ol>'+mem.map(li).join('')+'</ol></div>'};
+  var h='',last=null,open=false;
+  rooms.forEach(function(r){var t=r.type||'',I=hdRoomInfo(r);
+    if(t!==last){last=t;h+=(open?'</div>':'')+'<h3 class="bx-t">'+esc(roomLbl(t)||'بدون نوع')+' ('+rooms.filter(function(x){return(x.type||'')===t}).length+')</h3><div class="bx-g">';open=true}
+    h+=card('غرفة '+esc(r.no)+(r.nm?' · '+esc(r.nm):''),'<bdi>'+I.n+'/'+(I.cap||'؟')+'</bdi>',I.mem);
+  });
+  if(open)h+='</div>';
+  var un=hdPeople().filter(function(p){return!p.rno});
+  if(un.length)h+='<h3 class="bx-t">غير مسكَّنين ('+un.length+')</h3><div class="bx-g">'+card('بدون غرفة',un.length,un)+'</div>';
+  $('pa').innerHTML='<div dir="rtl" class="bxs"><h2>كشف التسكين — '+esc(g.name)+'</h2><div>'+esc(g.trip||'')+(g.date?' · '+fmtDate(g.date):'')+' '+hdHotelsTx().map(esc).join(' | ')+'</div>'
+    +hdSummHTML(hdPeople(),g)+(h||'<p>لسه مفيش غرف متسكنة.</p>')+'</div>';
+  doPrint();$('pr-i').textContent=rooms.length+' غرفة';
+}
+$('hd-printbox').onclick=hdPrintBox;
 $('hd-merge').onclick=hdMerge;
 $('rml').onclick=hdPrint;
 
