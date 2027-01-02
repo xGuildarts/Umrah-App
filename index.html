@@ -1265,7 +1265,7 @@ window.alert=function(m){window.uiAlert(m)};
         🔍 مراجعة شيت الأسماء
         <input type="file" id="name-check" accept=".xlsx,.xls,.csv" style="display:none">
       </label>
-      <label class="sec" style="cursor:pointer;padding:7px 11px;border:1px solid var(--line);border-radius:8px">📞 استيراد أرقام<input type="file" id="ph-file" accept=".xlsx,.xls,.csv" style="display:none"></label>
+      <label class="sec" style="cursor:pointer;padding:7px 11px;border:1px solid var(--line);border-radius:8px">📞 استيراد أرقام<input type="file" id="phimp-file" accept=".xlsx,.xls,.csv" style="display:none"></label>
       <button class="sec" id="ph-print">🖨️ كشف الأرقام</button>
       <button class="sec" id="rml">🏨 كشف تسكين للفندق</button>
       <button class="sec" id="rmx" title="كشف التسكين بتنسيق الفندق (غرف مدموجة + إنجليزي وعربي) كملف Excel">📊 كشف تسكين Excel (للفندق)</button>
@@ -6783,7 +6783,7 @@ function preview(rows){
   };
   dlg.showModal();
 }
-var inp=document.getElementById('ph-file');
+var inp=document.getElementById('phimp-file');
 inp.onchange=async function(){
   var f=inp.files[0];inp.value='';if(!f)return;
   try{
