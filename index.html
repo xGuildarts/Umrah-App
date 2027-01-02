@@ -6750,36 +6750,64 @@ function current(p,g){var h=pcOf(g).ph||{};return h['p'+p.id]||(p.bk&&h[p.bk])||
 var dlg=document.createElement('dialog');dlg.dir='rtl';
 dlg.style.cssText='width:min(860px,95vw);max-height:90vh;overflow:auto;padding:14px;border:1px solid #999;border-radius:10px;background:#fff;color:#111';
 document.body.appendChild(dlg);
+function tk(s){return nm(s).replace(/ئ/g,'ي').replace(/ؤ/g,'و').replace(/ي+/g,'ي').split(/\s+/).filter(Boolean)}
+function ts(a,b){var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){var d=p[0];p[0]=i;for(j=1;j<=b.length;j++){var t=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a[i-1]===b[j-1]?0:1));d=t}}return 1-p[b.length]/Math.max(a.length,b.length,1)}
+function likeness(a,b){
+  var x=tk(a),y=tk(b);if(!x.length||!y.length)return 0;
+  if(x.join('')===y.join(''))return 1;
+  var s=x.length<=y.length?x:y,l=s===x?y:x,at=0,sum=0,w=0;
+  s.forEach(function(t,i){var best=0,bj=-1;for(var j=at;j<l.length;j++){var v=ts(t,l[j]);if(v>best){best=v;bj=j}}if(bj>-1&&best>=.6)at=bj+1;var k=i===0?3:1;sum+=best*k;w+=k});
+  return sum/w*(.6+.4*ts(x[0],y[0]))*(s.length<2?.6:1);
+}
 function preview(rows){
-  var g=grp(),ppl=list(),used={},found=[],lost=[];
-  var h=rows[0].map(function(c){return String(c).trim().toLowerCase()});
+  var g=grp(),ppl=list(),h=rows[0].map(function(c){return String(c).trim().toLowerCase()});
   function col(n){return h.indexOf(n)}
   var cn=col('traveler name'),cp=col('passport number'),cols=[col('phone'),col('phone 2'),col('customer phone'),col('customer additional phone')];
   if(cn<0||cols[0]<0){alert('الملف مش فيه أعمدة Traveler Name و Phone.');return}
+  var items=[];
   rows.slice(1).forEach(function(r){
     var name=String(r[cn]||'').trim();if(!name)return;
     var ph='',src=0;cols.some(function(c,i){if(c>-1&&phone(r[c])){ph=phone(r[c]);src=i;return true}return false});
-    var no=String(cp<0?'':r[cp]||'').toUpperCase().replace(/[^A-Z0-9]/g,''),near=false;
-    var m=no?ppl.filter(function(p){return String(p.pno||'').toUpperCase()===no}):[];
-    if(!m.length)m=ppl.filter(function(p){return key(arText(p))===key(name)});
-    if(!m.length){m=ppl.filter(function(p){return three(arText(p))===three(name)});near=true}
-    if(m.length!==1||used[m[0].id]){lost.push(name+(ph?' — '+ph:''));return}
-    var p=m[0];used[p.id]=1;
-    if(!ph){lost.push(name+' — مالوش رقم في الملف');return}
-    var old=current(p,g);if(old&&waNum(old)===waNum(ph))return;
-    found.push({p:p,name:name,ph:ph,old:old,near:near,cust:src>1});
+    items.push({name:name,ph:ph,cust:src>1,no:String(cp<0?'':r[cp]||'').toUpperCase().replace(/[^A-Z0-9]/g,'')});
   });
-  dlg.innerHTML='<h3 style="margin:0 0 8px">استيراد الأرقام — '+esc(g.name)+'</h3><p>أرقام جديدة أو مختلفة: <b>'+found.length+'</b>. المتعلّم عليه بس هو اللي هيتحفظ.</p>'
-   +'<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th></th><th>الاسم في الملف</th><th>الاسم في الرحلة</th><th>الرقم</th><th>ملاحظة</th></tr>'
-   +found.map(function(f,i){var w=[];if(f.old)w.push('المتسجل: '+f.old);if(f.near)w.push('مطابقة تقريبية — راجعها');if(f.cust)w.push('رقم العميل مش المسافر');
-      return'<tr style="border-bottom:1px solid #ddd;background:'+(w.length?'#fef3c7':'#fff')+'"><td><input type="checkbox" data-i="'+i+'"'+(f.old||f.near?'':' checked')+'></td><td>'+esc(f.name)+'</td><td>'+esc(arText(f.p))+'</td><td dir="ltr">'+esc(f.ph)+'</td><td>'+esc(w.join('، '))+'</td></tr>'}).join('')+'</table>'
-   +(lost.length?'<details style="margin:8px 0"><summary>ماتنقلوش: '+lost.length+'</summary>'+lost.map(esc).join('<br>')+'</details>':'')
-   +'<button class="pri" id="ph-ok">💾 حفظ المحدد</button> <button class="sec" id="ph-x">إلغاء</button>';
+  var pairs=[],used={};
+  items.forEach(function(it,i){
+    it.cand=ppl.map(function(p){var same=it.no&&String(p.pno||'').toUpperCase()===it.no;return{p:p,v:same?2:likeness(it.name,arText(p))}}).sort(function(a,b){return b.v-a.v});
+    it.cand.forEach(function(c){if(c.v>=.6)pairs.push({i:i,c:c})});
+  });
+  pairs.sort(function(a,b){return b.c.v-a.c.v});
+  pairs.forEach(function(q){var it=items[q.i];if(it.m||used[q.c.p.id])return;used[q.c.p.id]=1;it.m=q.c});
+  var same=0;
+  items=items.filter(function(it){if(it.m&&it.ph&&waNum(current(it.m.p,g))===waNum(it.ph)){same++;return false}return true});
+  items.forEach(function(it){
+    var old=it.m?current(it.m.p,g):'',second=it.cand.filter(function(c){return!it.m||c.p!==it.m.p})[0];
+    it.sure=!!it.m&&!old&&!!it.ph&&(it.m.v>=2||(it.m.v>=.87&&it.m.v-(second?second.v:0)>=.08));
+    var w=[];if(!it.m)w.push('اختار الاسم بإيدك');else if(!it.sure&&!old)w.push('راجع الاسم');if(old)w.push('المتسجل: '+old);if(it.cust)w.push('رقم العميل');if(!it.ph)w.push('اكتب الرقم');it.why=w.join('، ');
+  });
+  items.sort(function(a,b){return a.sure-b.sure});
+  dlg.innerHTML='<h3 style="margin:0 0 8px">استيراد الأرقام — '+esc(g.name)+'</h3><p>جاهز: <b>'+items.filter(function(x){return x.sure}).length+'</b> · محتاج مراجعتك (بالأصفر فوق): <b>'+items.filter(function(x){return!x.sure}).length+'</b> · متسجل قبل كده: '+same+'</p>'
+   +'<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>حفظ</th><th>الاسم في الملف</th><th>مين في الرحلة</th><th>الرقم</th><th>صحّح الاسم</th><th>ملاحظة</th></tr>'
+   +items.map(function(it,i){return'<tr data-i="'+i+'" style="border-bottom:1px solid #ddd;background:'+(it.sure?'#fff':'#fef3c7')+'"><td><input type="checkbox" class="k"'+(it.sure?' checked':'')+'></td><td>'+esc(it.name)+'</td>'
+     +'<td><select style="max-width:230px"><option value="">— اختار —</option>'+it.cand.map(function(c){return'<option value="'+c.p.id+'"'+(it.m&&it.m.p===c.p?' selected':'')+'>'+esc(arText(c.p))+'</option>'}).join('')+'</select></td>'
+     +'<td><input class="n" dir="ltr" style="width:120px" value="'+esc(it.ph)+'"></td><td><input type="checkbox" class="f" title="خلّي الاسم العربي في السيستم زي الملف"></td><td>'+esc(it.why)+'</td></tr>'}).join('')
+   +'</table><button class="pri" id="ph-ok">💾 حفظ المحدد</button> <button class="sec" id="ph-x">إلغاء</button>';
+  dlg.querySelectorAll('tr[data-i]').forEach(function(tr){var k=tr.querySelector('.k');tr.querySelector('select').onchange=function(){k.checked=!!this.value};tr.querySelector('.n').oninput=function(){k.checked=!!this.value&&!!tr.querySelector('select').value};tr.querySelector('.f').onchange=function(){if(this.checked)k.checked=true}});
   dlg.querySelector('#ph-x').onclick=function(){dlg.close()};
   dlg.querySelector('#ph-ok').onclick=async function(){
-    var c=pcOf(g);c.ph=c.ph||{};var n=0;
-    dlg.querySelectorAll('input:checked').forEach(function(x){var f=found[+x.dataset.i];c.ph['p'+f.p.id]=f.ph;n++});
-    dlg.close();if(!n)return;save();logAct('استيراد '+n+' رقم موبايل',g);await sbSaveGroup(g);alert('اتحفظ '+n+' رقم');
+    var todo=[],seen={},bad='';
+    dlg.querySelectorAll('tr[data-i]').forEach(function(tr){
+      if(!tr.querySelector('.k').checked)return;
+      var it=items[+tr.dataset.i],id=tr.querySelector('select').value,p=ppl.filter(function(x){return String(x.id)===id})[0],raw=tr.querySelector('.n').value.trim(),fix=tr.querySelector('.f').checked;
+      if(!p)bad=bad||'اختار مين في الرحلة لـ '+it.name;
+      else if(seen[id])bad=bad||'اخترت '+arText(p)+' مرتين';
+      else if(raw&&!phone(raw))bad=bad||'رقم غير صحيح: '+it.name;
+      seen[id]=1;todo.push({p:p,ph:phone(raw),name:it.name,fix:fix});
+    });
+    if(bad){alert(bad);return}
+    if(!todo.length){dlg.close();return}
+    var c=pcOf(g);c.ph=c.ph||{};
+    todo.forEach(function(t){if(t.ph)c.ph['p'+t.p.id]=t.ph;if(t.fix)arSet(t.p,t.name,true)});
+    dlg.close();save();arSaveSoon(g);logAct('استيراد أرقام: '+todo.length,g);await sbSaveGroup(g);alert('اتحفظ '+todo.length);
   };
   dlg.showModal();
 }
