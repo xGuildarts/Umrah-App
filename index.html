@@ -758,6 +758,11 @@ window.alert=function(m){window.uiAlert(m)};
 #pa .bx-g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:stretch}
 #pa .bx{border:2px solid #3f5585;border-radius:8px;padding:8px 10px;break-inside:avoid}
 #pa .bx-h{display:flex;justify-content:space-between;font-weight:800;font-size:18px;border-bottom:1.5px dashed #3f5585;padding-bottom:3px}
+#pa .bx:nth-child(4n+1){border-color:#1d4ed8}#pa .bx:nth-child(4n+1) .bx-h{background:#dbeafe;color:#1d4ed8}
+#pa .bx:nth-child(4n+2){border-color:#047857}#pa .bx:nth-child(4n+2) .bx-h{background:#d1fae5;color:#047857}
+#pa .bx:nth-child(4n+3){border-color:#b45309}#pa .bx:nth-child(4n+3) .bx-h{background:#fef3c7;color:#b45309}
+#pa .bx:nth-child(4n+4){border-color:#7e22ce}#pa .bx:nth-child(4n+4) .bx-h{background:#f3e8ff;color:#7e22ce}
+#pa .bx .bx-h{margin:-8px -10px 0;padding:5px 10px;border-radius:5px 5px 0 0;border-bottom:1.5px solid currentColor;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #pa .bx ol{margin:5px 0 0;padding-right:24px;font-size:17px!important;font-weight:700;color:#000;line-height:1.8}
 </style>
 </head>
@@ -1260,6 +1265,8 @@ window.alert=function(m){window.uiAlert(m)};
         🔍 مراجعة شيت الأسماء
         <input type="file" id="name-check" accept=".xlsx,.xls,.csv" style="display:none">
       </label>
+      <label class="sec" style="cursor:pointer;padding:7px 11px;border:1px solid var(--line);border-radius:8px">📞 استيراد أرقام<input type="file" id="ph-file" accept=".xlsx,.xls,.csv" style="display:none"></label>
+      <button class="sec" id="ph-print">🖨️ كشف الأرقام</button>
       <button class="sec" id="rml">🏨 كشف تسكين للفندق</button>
       <button class="sec" id="rmx" title="كشف التسكين بتنسيق الفندق (غرف مدموجة + إنجليزي وعربي) كملف Excel">📊 كشف تسكين Excel (للفندق)</button>
     </div>
@@ -6729,6 +6736,71 @@ if(inp)inp.onchange=async function(){
     if(!ppl.length){alert('الرحلة المفتوحة فاضية.');return}
     show(compare(sheet,ppl),sheet,'مراجعة "'+f.name+'" (ورقة '+used+') على رحلة: '+g.name+' — الشيت '+sheet.list.length+' / الرحلة '+ppl.length);
   }catch(e){console.error(e);alert('مشكلة في قراءة الملف: '+e.message)}
+};
+})();
+</script>
+<script>
+/* ═══ استيراد أرقام الموبايل من السيستم التاني + كشف الأرقام ═══ */
+(function(){
+function nm(s){return String(s||'').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/عبد\s+/g,'عبد').trim()}
+function key(s){return nm(s).replace(/\s+/g,'')}
+function three(s){return nm(s).split(/\s+/).slice(0,3).join('')}
+function phone(v){var d=String(v==null?'':v).replace(/\D/g,''),n=waNum(d);if(!d||/^0+$/.test(d)||n.length<11||n.length>15)return'';return n.indexOf('20')===0&&n.length===12?'0'+n.slice(2):d}
+function current(p,g){var h=pcOf(g).ph||{};return h['p'+p.id]||(p.bk&&h[p.bk])||''}
+var dlg=document.createElement('dialog');dlg.dir='rtl';
+dlg.style.cssText='width:min(860px,95vw);max-height:90vh;overflow:auto;padding:14px;border:1px solid #999;border-radius:10px;background:#fff;color:#111';
+document.body.appendChild(dlg);
+function preview(rows){
+  var g=grp(),ppl=list(),used={},found=[],lost=[];
+  var h=rows[0].map(function(c){return String(c).trim().toLowerCase()});
+  function col(n){return h.indexOf(n)}
+  var cn=col('traveler name'),cp=col('passport number'),cols=[col('phone'),col('phone 2'),col('customer phone'),col('customer additional phone')];
+  if(cn<0||cols[0]<0){alert('الملف مش فيه أعمدة Traveler Name و Phone.');return}
+  rows.slice(1).forEach(function(r){
+    var name=String(r[cn]||'').trim();if(!name)return;
+    var ph='',src=0;cols.some(function(c,i){if(c>-1&&phone(r[c])){ph=phone(r[c]);src=i;return true}return false});
+    var no=String(cp<0?'':r[cp]||'').toUpperCase().replace(/[^A-Z0-9]/g,''),near=false;
+    var m=no?ppl.filter(function(p){return String(p.pno||'').toUpperCase()===no}):[];
+    if(!m.length)m=ppl.filter(function(p){return key(arText(p))===key(name)});
+    if(!m.length){m=ppl.filter(function(p){return three(arText(p))===three(name)});near=true}
+    if(m.length!==1||used[m[0].id]){lost.push(name+(ph?' — '+ph:''));return}
+    var p=m[0];used[p.id]=1;
+    if(!ph){lost.push(name+' — مالوش رقم في الملف');return}
+    var old=current(p,g);if(old&&waNum(old)===waNum(ph))return;
+    found.push({p:p,name:name,ph:ph,old:old,near:near,cust:src>1});
+  });
+  dlg.innerHTML='<h3 style="margin:0 0 8px">استيراد الأرقام — '+esc(g.name)+'</h3><p>أرقام جديدة أو مختلفة: <b>'+found.length+'</b>. المتعلّم عليه بس هو اللي هيتحفظ.</p>'
+   +'<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th></th><th>الاسم في الملف</th><th>الاسم في الرحلة</th><th>الرقم</th><th>ملاحظة</th></tr>'
+   +found.map(function(f,i){var w=[];if(f.old)w.push('المتسجل: '+f.old);if(f.near)w.push('مطابقة تقريبية — راجعها');if(f.cust)w.push('رقم العميل مش المسافر');
+      return'<tr style="border-bottom:1px solid #ddd;background:'+(w.length?'#fef3c7':'#fff')+'"><td><input type="checkbox" data-i="'+i+'"'+(f.old||f.near?'':' checked')+'></td><td>'+esc(f.name)+'</td><td>'+esc(arText(f.p))+'</td><td dir="ltr">'+esc(f.ph)+'</td><td>'+esc(w.join('، '))+'</td></tr>'}).join('')+'</table>'
+   +(lost.length?'<details style="margin:8px 0"><summary>ماتنقلوش: '+lost.length+'</summary>'+lost.map(esc).join('<br>')+'</details>':'')
+   +'<button class="pri" id="ph-ok">💾 حفظ المحدد</button> <button class="sec" id="ph-x">إلغاء</button>';
+  dlg.querySelector('#ph-x').onclick=function(){dlg.close()};
+  dlg.querySelector('#ph-ok').onclick=async function(){
+    var c=pcOf(g);c.ph=c.ph||{};var n=0;
+    dlg.querySelectorAll('input:checked').forEach(function(x){var f=found[+x.dataset.i];c.ph['p'+f.p.id]=f.ph;n++});
+    dlg.close();if(!n)return;save();logAct('استيراد '+n+' رقم موبايل',g);await sbSaveGroup(g);alert('اتحفظ '+n+' رقم');
+  };
+  dlg.showModal();
+}
+var inp=document.getElementById('ph-file');
+inp.onchange=async function(){
+  var f=inp.files[0];inp.value='';if(!f)return;
+  try{
+    if(!window.XLSX)await new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=function(){no(new Error('مكتبة Excel متحملتش'))};document.head.appendChild(s)});
+    var wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});
+    var rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false});
+    if(!list().length){alert('الرحلة المفتوحة فاضية.');return}
+    preview(rows);
+  }catch(e){console.error(e);alert('مشكلة: '+e.message)}
+};
+document.getElementById('ph-print').onclick=function(){
+  var g=grp(),l=list().slice(),count={},miss=0;
+  l.sort(function(a,b){return String(a.rno||'~').localeCompare(String(b.rno||'~'),undefined,{numeric:true})});
+  l.forEach(function(p){var n=current(p,g);if(n)count[waNum(n)]=(count[waNum(n)]||0)+1;else miss++});
+  var body=l.map(function(p,i){var n=current(p,g);return'<tr'+(n?'':' style="background:#fee2e2"')+'><td>'+(i+1)+'</td><td>'+esc(arText(p))+'</td><td dir="ltr" style="font-weight:800">'+esc(n||'—')+'</td><td>'+esc(p.rno||'—')+'</td><td>'+esc(p.bk||'')+'</td><td>'+(!n?'ناقص':count[waNum(n)]>1?'رقم مشترك':'')+'</td></tr>'}).join('');
+  $('pa').innerHTML='<div dir="rtl" style="direction:rtl;text-align:right;font-size:15px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><h2>كشف الأرقام — '+esc(g.name)+'</h2><p><b>الأفراد: '+l.length+' · من غير رقم: '+miss+'</b></p><table style="width:100%"><thead><tr><th>#</th><th>الاسم</th><th>الموبايل</th><th>الغرفة</th><th>الحجز</th><th>ملاحظات</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+  doPrint();
 };
 })();
 </script>
