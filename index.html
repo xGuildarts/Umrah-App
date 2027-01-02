@@ -6789,12 +6789,17 @@ function preview(rows){
   });
   var fam={};items.forEach(function(it){var k=it.ph||('x'+it.name);(fam[k]=fam[k]||[]).push(it)});
   var groups=Object.keys(fam).map(function(k){return fam[k]}),bad=function(a){return a.some(function(x){return!x.sure})?0:1},no=0;
-  groups.sort(function(a,b){return bad(a)-bad(b)||b.length-a.length});
+  var multi=groups.filter(function(a){return a.length>1}),solo=groups.filter(function(a){return a.length===1});
+  multi.sort(function(a,b){return bad(a)-bad(b)||b.length-a.length});
+  solo.sort(function(a,b){return bad(a)-bad(b)});
+  groups=multi.concat(solo);
   items=[].concat.apply([],groups);
-  groups.forEach(function(a){if(a.length>1){no++;a[0].head='👨‍👩‍👧 مجموعة '+no+' — '+a.length+' أفراد على رقم '+a[0].ph;a.forEach(function(x){x.col=['#1d4ed8','#047857','#b45309','#7e22ce'][(no-1)%4]})}else a[0].head=''});
+  var COLS=['#1d4ed8','#047857','#b45309','#7e22ce'];
+  multi.forEach(function(a){no++;a.forEach(function(x,j){x.col=COLS[(no-1)%4];x.gi=no;x.pos=j===0?'first':j===a.length-1?'last':'mid'})});
+  solo.forEach(function(a){a[0].col='';a[0].gi=0;a[0].pos='solo'});
   dlg.innerHTML='<h3 style="margin:0 0 8px">استيراد الأرقام — '+esc(g.name)+'</h3><p>جاهز: <b>'+items.filter(function(x){return x.sure}).length+'</b> · محتاج مراجعتك (بالأصفر فوق): <b>'+items.filter(function(x){return!x.sure}).length+'</b> · متسجل قبل كده: '+same+'</p>'
    +'<table class="ph-t" style="width:100%;border-collapse:collapse"><tr><th>حفظ</th><th>الاسم في الملف</th><th>مين في الرحلة</th><th>الرقم</th><th>صحّح الاسم</th><th>ملاحظة</th></tr>'
-   +items.map(function(it,i){return(it.head?'<tr><td colspan="6" style="background:'+it.col+';color:#fff;font-weight:800;padding:8px">'+esc(it.head)+'</td></tr>':'')+'<tr data-i="'+i+'" style="'+(it.col?'border-right:8px solid '+it.col+';':'')+'border-bottom:1px solid #ccc;background:'+(it.sure?'#fff':'#fef3c7')+'"><td><input type="checkbox" class="k"'+(it.sure?' checked':'')+'></td><td>'+esc(it.name)+(it.br?' <small>('+esc(it.br)+')</small>':'')+'</td>'
+   +items.map(function(it,i){var TINT=['#eff6ff','#ecfdf5','#fff7ed','#faf5ff'];var bg=it.sure?(it.col?TINT[(it.gi-1)%4]:'#fff'):'#fef3c7';var fr=it.col?'border-right:3px solid '+it.col+';'+(it.pos==='first'?'border-top:1px solid '+it.col+';':'')+(it.pos==='last'?'border-bottom:1px solid '+it.col+';':''):'';return'<tr data-i="'+i+'" style="'+fr+'border-bottom:1px solid #e5e7eb;background:'+bg+'"><td><input type="checkbox" class="k"'+(it.sure?' checked':'')+'></td><td>'+esc(it.name)+(it.br?' <small>('+esc(it.br)+')</small>':'')+'</td>'
      +'<td><select style="width:100%;min-width:340px"><option value="">— اختار —</option>'+it.cand.map(function(c){return'<option value="'+c.p.id+'"'+(it.m&&it.m.p===c.p?' selected':'')+'>'+esc(arText(c.p))+'</option>'}).join('')+'</select></td>'
      +'<td><input class="n" dir="ltr" style="width:120px" value="'+esc(it.ph)+'"></td><td><input type="checkbox" class="f" title="خلّي الاسم العربي في السيستم زي الملف"></td><td>'+esc(it.why)+'</td></tr>'}).join('')
    +'</table><button class="pri" id="ph-ok">💾 حفظ المحدد</button> <button class="sec" id="ph-x">إلغاء</button>';
