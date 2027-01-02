@@ -6750,6 +6750,8 @@ function current(p,g){var h=pcOf(g).ph||{};return h['p'+p.id]||(p.bk&&h[p.bk])||
 var dlg=document.createElement('dialog');dlg.dir='rtl';
 dlg.style.cssText='width:min(860px,95vw);max-height:90vh;overflow:auto;padding:14px;border:1px solid #999;border-radius:10px;background:#fff;color:#111';
 document.body.appendChild(dlg);
+dlg.style.width='min(1150px,97vw)';
+var st=document.createElement('style');st.textContent='.ph-t td,.ph-t th{font-size:17px!important;font-weight:700;padding:7px 6px!important;color:#000}.ph-t select,.ph-t input.n{font-size:17px!important;font-weight:700;padding:5px}.ph-t input.n{width:150px!important}.ph-t input[type=checkbox]{width:20px;height:20px}';document.head.appendChild(st);
 function tk(s){return nm(s).replace(/ئ/g,'ي').replace(/ؤ/g,'و').replace(/ي+/g,'ي').split(/\s+/).filter(Boolean)}
 function ts(a,b){var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){var d=p[0];p[0]=i;for(j=1;j<=b.length;j++){var t=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a[i-1]===b[j-1]?0:1));d=t}}return 1-p[b.length]/Math.max(a.length,b.length,1)}
 function likeness(a,b){
@@ -6784,11 +6786,15 @@ function preview(rows){
     it.sure=!!it.m&&!old&&!!it.ph&&(it.m.v>=2||(it.m.v>=.87&&it.m.v-(second?second.v:0)>=.08));
     var w=[];if(!it.m)w.push('اختار الاسم بإيدك');else if(!it.sure&&!old)w.push('راجع الاسم');if(old)w.push('المتسجل: '+old);if(it.cust)w.push('رقم العميل');if(!it.ph)w.push('اكتب الرقم');it.why=w.join('، ');
   });
-  items.sort(function(a,b){return a.sure-b.sure});
+  var fam={};items.forEach(function(it){var k=it.ph||('x'+it.name);(fam[k]=fam[k]||[]).push(it)});
+  var groups=Object.keys(fam).map(function(k){return fam[k]}),bad=function(a){return a.some(function(x){return!x.sure})?0:1},no=0;
+  groups.sort(function(a,b){return bad(a)-bad(b)||b.length-a.length});
+  items=[].concat.apply([],groups);
+  groups.forEach(function(a){if(a.length>1){no++;a[0].head='👨‍👩‍👧 مجموعة '+no+' — '+a.length+' أفراد على رقم '+a[0].ph;a.forEach(function(x){x.col=['#1d4ed8','#047857','#b45309','#7e22ce'][(no-1)%4]})}else a[0].head=''});
   dlg.innerHTML='<h3 style="margin:0 0 8px">استيراد الأرقام — '+esc(g.name)+'</h3><p>جاهز: <b>'+items.filter(function(x){return x.sure}).length+'</b> · محتاج مراجعتك (بالأصفر فوق): <b>'+items.filter(function(x){return!x.sure}).length+'</b> · متسجل قبل كده: '+same+'</p>'
-   +'<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>حفظ</th><th>الاسم في الملف</th><th>مين في الرحلة</th><th>الرقم</th><th>صحّح الاسم</th><th>ملاحظة</th></tr>'
-   +items.map(function(it,i){return'<tr data-i="'+i+'" style="border-bottom:1px solid #ddd;background:'+(it.sure?'#fff':'#fef3c7')+'"><td><input type="checkbox" class="k"'+(it.sure?' checked':'')+'></td><td>'+esc(it.name)+'</td>'
-     +'<td><select style="max-width:230px"><option value="">— اختار —</option>'+it.cand.map(function(c){return'<option value="'+c.p.id+'"'+(it.m&&it.m.p===c.p?' selected':'')+'>'+esc(arText(c.p))+'</option>'}).join('')+'</select></td>'
+   +'<table class="ph-t" style="width:100%;border-collapse:collapse"><tr><th>حفظ</th><th>الاسم في الملف</th><th>مين في الرحلة</th><th>الرقم</th><th>صحّح الاسم</th><th>ملاحظة</th></tr>'
+   +items.map(function(it,i){return(it.head?'<tr><td colspan="6" style="background:'+it.col+';color:#fff;font-weight:800;padding:8px">'+esc(it.head)+'</td></tr>':'')+'<tr data-i="'+i+'" style="'+(it.col?'border-right:8px solid '+it.col+';':'')+'border-bottom:1px solid #ccc;background:'+(it.sure?'#fff':'#fef3c7')+'"><td><input type="checkbox" class="k"'+(it.sure?' checked':'')+'></td><td>'+esc(it.name)+'</td>'
+     +'<td><select style="width:100%;min-width:340px"><option value="">— اختار —</option>'+it.cand.map(function(c){return'<option value="'+c.p.id+'"'+(it.m&&it.m.p===c.p?' selected':'')+'>'+esc(arText(c.p))+'</option>'}).join('')+'</select></td>'
      +'<td><input class="n" dir="ltr" style="width:120px" value="'+esc(it.ph)+'"></td><td><input type="checkbox" class="f" title="خلّي الاسم العربي في السيستم زي الملف"></td><td>'+esc(it.why)+'</td></tr>'}).join('')
    +'</table><button class="pri" id="ph-ok">💾 حفظ المحدد</button> <button class="sec" id="ph-x">إلغاء</button>';
   dlg.querySelectorAll('tr[data-i]').forEach(function(tr){var k=tr.querySelector('.k');tr.querySelector('select').onchange=function(){k.checked=!!this.value};tr.querySelector('.n').oninput=function(){k.checked=!!this.value&&!!tr.querySelector('select').value};tr.querySelector('.f').onchange=function(){if(this.checked)k.checked=true}});
@@ -6823,11 +6829,18 @@ inp.onchange=async function(){
   }catch(e){console.error(e);alert('مشكلة: '+e.message)}
 };
 document.getElementById('ph-print').onclick=function(){
-  var g=grp(),l=list().slice(),count={},miss=0;
-  l.sort(function(a,b){return String(a.rno||'~').localeCompare(String(b.rno||'~'),undefined,{numeric:true})});
-  l.forEach(function(p){var n=current(p,g);if(n)count[waNum(n)]=(count[waNum(n)]||0)+1;else miss++});
-  var body=l.map(function(p,i){var n=current(p,g);return'<tr'+(n?'':' style="background:#fee2e2"')+'><td>'+(i+1)+'</td><td>'+esc(arText(p))+'</td><td dir="ltr" style="font-weight:800">'+esc(n||'—')+'</td><td>'+esc(p.rno||'—')+'</td><td>'+esc(p.bk||'')+'</td><td>'+(!n?'ناقص':count[waNum(n)]>1?'رقم مشترك':'')+'</td></tr>'}).join('');
-  $('pa').innerHTML='<div dir="rtl" style="direction:rtl;text-align:right;font-size:15px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><h2>كشف الأرقام — '+esc(g.name)+'</h2><p><b>الأفراد: '+l.length+' · من غير رقم: '+miss+'</b></p><table style="width:100%"><thead><tr><th>#</th><th>الاسم</th><th>الموبايل</th><th>الغرفة</th><th>الحجز</th><th>ملاحظات</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+  var g=grp(),l=list().slice(),miss=0;
+  var byR=function(a,b){return String(a.rno||'~').localeCompare(String(b.rno||'~'),undefined,{numeric:true})};
+  l.sort(byR);
+  var fam={},groups=[];
+  l.forEach(function(p){var n=current(p,g),k=n?waNum(n):'x'+p.id;if(!n)miss++;if(!fam[k])groups.push(fam[k]=[]);fam[k].push(p)});
+  var i=0,no=0,cols=[['#1d4ed8','#dbeafe'],['#047857','#d1fae5'],['#b45309','#fef3c7'],['#7e22ce','#f3e8ff']];
+  var body=groups.map(function(a){
+    var n=current(a[0],g),c=null,h='';
+    if(a.length>1){c=cols[no%4];no++;h='<tr style="background:'+c[0]+'"><td colspan="5" style="color:#fff;font-weight:800;font-size:17px">مجموعة '+no+' — '+a.length+' أفراد — <bdi>'+esc(n)+'</bdi></td></tr>'}
+    return'<tbody style="break-inside:avoid">'+h+a.map(function(p){var m=current(p,g);return'<tr style="background:'+(c?c[1]:m?'#fff':'#fee2e2')+'"><td>'+(++i)+'</td><td style="font-size:17px;font-weight:700">'+esc(arText(p))+'</td><td dir="ltr" style="font-size:18px;font-weight:800">'+esc(m||'ناقص')+'</td><td style="font-size:17px">'+esc(p.rno||'—')+'</td><td>'+esc(p.bk||'')+'</td></tr>'}).join('')+'</tbody>';
+  }).join('');
+  $('pa').innerHTML='<div dir="rtl" style="direction:rtl;text-align:right;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact"><h2>كشف الأرقام — '+esc(g.name)+'</h2><p style="font-size:17px"><b>الأفراد: '+l.length+' · المجموعات: '+no+' · من غير رقم: '+miss+'</b></p><table style="width:100%"><thead><tr><th>#</th><th>الاسم</th><th>الموبايل</th><th>الغرفة</th><th>الحجز</th></tr></thead>'+body+'</table></div>';
   doPrint();
 };
 })();
