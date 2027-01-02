@@ -1268,6 +1268,7 @@ window.alert=function(m){window.uiAlert(m)};
       <label class="sec" style="cursor:pointer;padding:7px 11px;border:1px solid var(--line);border-radius:8px">📞 استيراد أرقام<input type="file" id="phimp-file" accept=".xlsx,.xls,.csv" style="display:none"></label>
       <button class="sec" id="ph-print">🖨️ كشف الأرقام</button>
       <button class="sec" id="br-edit">📍 طنطا / القاهرة</button>
+      <button class="sec" id="lk-edit">🔗 ربط أفراد مع بعض</button>
       <button class="sec" id="rml">🏨 كشف تسكين للفندق</button>
       <button class="sec" id="rmx" title="كشف التسكين بتنسيق الفندق (غرف مدموجة + إنجليزي وعربي) كملف Excel">📊 كشف تسكين Excel (للفندق)</button>
     </div>
@@ -6852,20 +6853,41 @@ document.getElementById('br-edit').onclick=function(){
   };
   dlg.showModal();
 };
+document.getElementById('lk-edit').onclick=function(){
+  var g=grp(),l=list(),c=pcOf(g),lk=c.lk||{};
+  if(!l.length){alert('الرحلة المفتوحة فاضية.');return}
+  var rows=l.map(function(p){
+    var cur=lk['p'+p.id];
+    return '<tr style="border-bottom:1px solid #ccc"><td><input type="checkbox" class="lk-new" data-id="'+p.id+'"></td><td>'+esc(arText(p))+'</td><td dir="ltr">'+esc(current(p,g)||'—')+'</td><td>'+(cur?'<label><input type="checkbox" class="lk-off" data-id="'+p.id+'"> فك الربط</label>':'')+'</td></tr>';
+  }).join('');
+  dlg.innerHTML='<h3 style="margin:0 0 8px">ربط أفراد مع بعض — '+esc(g.name)+'</h3><p>اختار الناس اللي مع بعض فعلًا حتى لو أرقامهم مختلفة، واضغط حفظ. كل ربط جديد بيتحط في مجموعة لوحده.</p><table class="ph-t" style="width:100%;border-collapse:collapse">'+rows+'</table><button class="pri" id="lk-ok">💾 حفظ</button> <button class="sec" id="lk-x">إلغاء</button>';
+  dlg.querySelector('#lk-x').onclick=function(){dlg.close()};
+  dlg.querySelector('#lk-ok').onclick=async function(){
+    var picked=[].slice.call(dlg.querySelectorAll('.lk-new:checked')).map(function(x){return x.dataset.id});
+    var off=[].slice.call(dlg.querySelectorAll('.lk-off:checked')).map(function(x){return x.dataset.id});
+    if(picked.length===1){alert('اختار اتنين على الأقل');return}
+    if(!picked.length&&!off.length){dlg.close();return}
+    c.lk=c.lk||{};
+    off.forEach(function(id){delete c.lk['p'+id]});
+    if(picked.length>=2){var nid='L'+Date.now();picked.forEach(function(pid){c.lk['p'+pid]=nid})}
+    dlg.close();save();logAct('ربط أفراد: '+picked.length,g);await sbSaveGroup(g);
+  };
+  dlg.showModal();
+};
 document.getElementById('ph-print').onclick=function(){
-  var g=grp(),l=list().slice(),miss=0;
+  var g=grp(),l=list().slice(),miss=0,lkm=pcOf(g).lk||{};
   var byR=function(a,b){return String(a.rno||'~').localeCompare(String(b.rno||'~'),undefined,{numeric:true})};
   var br=pcOf(g).br||{},bOf=function(p){return br['p'+p.id]||'غير محدد'},rank=function(b){return b==='طنطا'?0:b==='القاهرة'?1:b==='غير محدد'?3:2};
   l.sort(function(a,b){return rank(bOf(a))-rank(bOf(b))||bOf(a).localeCompare(bOf(b))||byR(a,b)});
   var fam={},groups=[];
-  l.forEach(function(p){var n=current(p,g),k=bOf(p)+'|'+(n?waNum(n):'x'+p.id);if(!n)miss++;if(!fam[k])groups.push(fam[k]=[]);fam[k].push(p)});
+  l.forEach(function(p){var n=current(p,g),k=bOf(p)+'|'+(lkm['p'+p.id]?'L'+lkm['p'+p.id]:(n?waNum(n):'x'+p.id));if(!n)miss++;if(!fam[k])groups.push(fam[k]=[]);fam[k].push(p)});
   groups.sort(function(x,y){var a=bOf(x[0]),b=bOf(y[0]);return rank(a)-rank(b)||a.localeCompare(b)||(x.length>1?0:1)-(y.length>1?0:1)});
   var i=0,lastB=null,solo=false,body=groups.map(function(a){
-    var b=bOf(a[0]),n=current(a[0],g),sec='';
+    var b=bOf(a[0]),n=current(a[0],g),sec='',nums=[];a.forEach(function(x){var v=current(x,g);if(v&&nums.indexOf(v)<0)nums.push(v)});var ntxt=nums.length?nums.map(esc).join('<br>'):'—';
     if(b!==lastB){lastB=b;solo=false;sec='<tr class="sec"><td colspan="4">'+esc(b)+' ('+l.filter(function(x){return bOf(x)===b}).length+' فرد)</td></tr>'}
     if(a.length===1&&!solo){solo=true;sec+='<tr class="sub"><td colspan="4">أفراد (كل واحد برقمه)</td></tr>'}
     return'<tbody class="'+(a.length===1?'solo':'grp')+'">'+sec+a.map(function(p,j){return'<tr class="'+((++i)%2===0?'alt':'')+'"><td class="c">'+i+'</td><td>'+esc(arText(p))+'</td>'
-      +(j===0?'<td class="tel" rowspan="'+a.length+'" dir="ltr">'+esc(n||'—')+'</td>':'')+(j===0?'<td class="c" rowspan="'+a.length+'">'+esc(b)+'</td>':'')+'</tr>'}).join('')+'</tbody>';
+      +(j===0?'<td class="tel" rowspan="'+a.length+'" dir="ltr">'+ntxt+'</td>':'')+(j===0?'<td class="c" rowspan="'+a.length+'">'+esc(b)+'</td>':'')+'</tr>'}).join('')+'</tbody>';
   }).join('');
   var css='<style>#pa .phl{direction:rtl;text-align:right;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
    +'#pa .phl table{width:100%;border-collapse:collapse}#pa .phl th,#pa .phl td{border:1px solid #9aa3b2!important;background:#fff!important;color:#111!important;padding:4px 8px!important;font-size:14.5px!important;font-weight:600}'
